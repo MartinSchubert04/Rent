@@ -3,7 +3,7 @@
 Find the cheapest apartment to rent in Buenos Aires. Pick up to 8 places (Capital barrios, or GBA
 partidos and localities like Martínez or San Martín) or draw a zone on the map, the number of rooms,
 only with a cochera or not, a maximum monthly total and the minimum m², and Rent reads MercadoLibre, Zonaprop and Argenprop,
-merges the same apartment listed on several sites, and ranks everything by what you actually pay
+merges the same apartment listed several times (on several sites, or more than once on one), and ranks everything by what you actually pay
 each month: **rent + expensas + any other charge**.
 
 - A list on the left with the photo, the total, and the breakdown that adds up to it

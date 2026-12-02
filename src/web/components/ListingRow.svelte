@@ -50,6 +50,7 @@
           {SITE_NAME[a.site]} <ExternalLink size={11} />
         </a>
       {/each}
+      {#if (p.posts ?? 1) > 1}<span class="dim posts">{p.posts} publicaciones</span>{/if}
       {#if p.temporary}<span class="pill warn">Temporario</span>{/if}
     </div>
   </div>
@@ -158,6 +159,11 @@
     flex-wrap: wrap;
     gap: 4px;
     margin-top: 3px;
+  }
+
+  .posts {
+    align-self: center;
+    font-size: 11.5px;
   }
 
   .sites a:hover {

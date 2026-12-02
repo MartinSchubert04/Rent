@@ -16,7 +16,8 @@ color the price thirds on the map.
 Each row: photo (or a house icon), the **total per month** big, then the breakdown that adds up to
 it (`Alquiler $ 450.000 + Expensas $ 40.000`; dollars shown with their peso value), a warning when
 expensas are not published, rooms · bedrooms · baths · m², address · barrio, and one pill per site
-it is listed on. The cheapest gets a "Más barato" pill. A selected row has the accent border.
+it is listed on, plus "N publicaciones" when the same apartment was posted more than once. The
+cheapest gets a "Más barato" pill. A selected row has the accent border.
 
 ## The map
 

@@ -25,6 +25,12 @@
 - Listings at the same address share one pin with their count; the site pills count what's shown.
 - Places a site doesn't have are a note, not an error.
 
+## Done (v0.3.1)
+
+- Repeated postings merge into one row, also within the same site: same rent (and expensas when
+  both say), same place (~40 m, or the same street and number within ~3 km) and same m² (rooms only
+  when m² is missing, since sites count rooms differently).
+
 ## Ideas
 
 - Price per m² as a sort option.

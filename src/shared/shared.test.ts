@@ -2,7 +2,7 @@
 // en la URL, como se cuenta un aviso y la geometria del mapa.
 import { describe, expect, it } from "vitest";
 import { ago, breakdown, specs, tiers } from "./describe.ts";
-import { applyFilters, dedupe, isTemporary, plausible, roomRange } from "./filters.ts";
+import { applyFilters, dedupe, isTemporary, plausible, roomRange, streetKey } from "./filters.ts";
 import { core, declutter } from "./geo.ts";
 import { money, parsePrice, pesos, priced, short } from "./money.ts";
 import { areasIn, findPlaces, place } from "./places.ts";
@@ -78,6 +78,34 @@ describe("filters", () => {
     expect(out).toHaveLength(2);
     const twin = out.find((p) => p.id === "zonaprop:a");
     expect(twin?.also).toEqual([{ site: "mercadolibre", url: b.url }]);
+  });
+
+  it("junta las publicaciones repetidas del mismo sitio y la misma direccion escrita distinto", () => {
+    const at = (id: string, site: Priced["site"], over: Partial<Listing>) => priced(listing({ id, site, expenses: null, ...over }), usd);
+    // Perdriel 4489: cuatro avisos de MercadoLibre iguales
+    const ml = [1, 2, 3, 4].map((n) => at(`mercadolibre:${n}`, "mercadolibre", { address: "Perdriel 4489, Villa Lynch", rooms: 3, m2: 65 }));
+    const one = dedupe(ml);
+    expect(one).toHaveLength(1);
+    expect(one[0]).toMatchObject({ posts: 4, also: [] });
+    // Zárate 1418: lejos en el mapa, ambientes distintos, mismos m²
+    const x = at("mercadolibre:z", "mercadolibre", { address: "Zarate 1418, Villa Lynch, General San Martín", rooms: 1, m2: 50, lat: -34.58, lng: -58.42 });
+    const y = at("zonaprop:z", "zonaprop", { address: "Zárate 1418", rooms: 2, m2: 50, lat: -34.581, lng: -58.421 });
+    expect(dedupe([x, y])).toHaveLength(1);
+    // otro alquiler, otras expensas u otros m²: son otros
+    expect(dedupe([x, { ...y, rent: { amount: 1, currency: "ARS" } }])).toHaveLength(2);
+    expect(dedupe([x, { ...y, m2: 70 }])).toHaveLength(2);
+    expect(dedupe([at("a:1", "zonaprop", { expenses: { amount: 1, currency: "ARS" } }), at("a:2", "argenprop", { expenses: { amount: 2, currency: "ARS" } })])).toHaveLength(2);
+    // la misma calle y numero en otra punta del mapa no es el mismo
+    expect(dedupe([x, { ...y, lat: -34.7, lng: -58.6 }])).toHaveLength(2);
+  });
+
+  it("lee calle y numero de una direccion", () => {
+    expect(streetKey("Zárate 1418, Villa Lynch")).toBe("zarate 1418");
+    expect(streetKey("Juan Francisco Segui Al 3500, Palermo")).toBe(streetKey("Juan Francisco Segui al 3500"));
+    expect(streetKey("Av. Santa Fe 3200")).toBe("santa fe 3200");
+    expect(streetKey("Sáenz Peña Al 2536 Planta Baja A, Villa Maipú")).toBe("saenz pena 2536");
+    expect(streetKey("Echeverria 2717 Villa Maipu, Villa Maipú")).toBe("echeverria 2717");
+    expect(streetKey("Palermo Soho")).toBeNull();
   });
 
   it("filtra sin volver a buscar y ordena por total", () => {

@@ -50,6 +50,8 @@ export interface Priced extends Listing {
   extrasArs: number;
   /** Otros sitios donde esta el mismo departamento (mismo lugar, mismo alquiler). */
   also: { site: SiteId; url: string }[];
+  /** Cuantas publicaciones son este mismo departamento (falta en lo guardado antes de v0.3.1: 1). */
+  posts?: number;
 }
 
 export interface Query {
