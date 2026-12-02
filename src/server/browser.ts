@@ -9,7 +9,7 @@
 // Una pestaña por sitio, de a una tarea por sitio, que se recarga cada 30 minutos; el navegador se
 // cierra a los 10 minutos sin uso para devolver la memoria.
 import { spawn, type ChildProcess } from "node:child_process";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, rmSync } from "node:fs";
 import { createServer, type AddressInfo } from "node:net";
 import { join } from "node:path";
 import type { SiteId } from "../shared/types.ts";
@@ -126,11 +126,13 @@ function freePort(): Promise<number> {
 /**
  * Lanza Chrome y devuelve la direccion de su DevTools. El puerto va fijo: con
  * --remote-debugging-port=0 Chrome se marca como automatizado (navigator.webdriver) y los sitios
- * piden captcha.
+ * piden captcha. Antes borra el candado del perfil: si quedo de otro contenedor (otro hostname),
+ * Chrome cree que lo usa otra compu y no arranca; el perfil es solo de este proceso.
  */
 async function start(): Promise<string> {
   const profile = join(process.env.RENT_DATA ?? "data", "chrome");
   mkdirSync(profile, { recursive: true });
+  for (const f of ["SingletonLock", "SingletonCookie", "SingletonSocket"]) rmSync(join(profile, f), { force: true });
   const port = await freePort();
   const base = `http://127.0.0.1:${port}`;
   const args = [
