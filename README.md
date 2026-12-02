@@ -1,6 +1,7 @@
 # Rent
 
-Find the cheapest apartment to rent in Buenos Aires. Pick one or more barrios, the number of rooms,
+Find the cheapest apartment to rent in Buenos Aires. Pick up to 8 places (Capital barrios, or GBA
+partidos and localities like Martínez or San Martín) or draw a zone on the map, the number of rooms,
 a maximum monthly total and the minimum m², and Rent reads MercadoLibre, Zonaprop and Argenprop,
 merges the same apartment listed on several sites, and ranks everything by what you actually pay
 each month: **rent + expensas + any other charge**.
@@ -11,6 +12,12 @@ each month: **rent + expensas + any other charge**.
   colored by price third. Pins that would overlap become dots until you zoom in (the cheapest
   always keeps its label).
 - Tapping a row flies the map to its pin; tapping a pin scrolls the list to its row.
+- **Draw a zone** on the map with a finger or the mouse (like Zonaprop): Rent searches the barrios
+  and localities it touches and keeps only the listings inside it.
+- Results show up as each site answers (Zonaprop usually first); no need to wait for all of them.
+- **WhatsApp alerts**: save a search with a schedule (every N hours, or at given times on given
+  days, like a cron). The server runs it and sends you the cheapest listings, or only the new ones,
+  with the total, breakdown and link, through the server's WAHA.
 - Filters (total, m², temporary rentals, listings without expensas) apply instantly, without
   asking the sites again. The whole search lives in the URL, so it can be bookmarked or shared.
 - Prices in dollars are converted at the dólar MEP (dolarapi.com), and the list shows both.
@@ -44,6 +51,8 @@ Deploying: `deploy/README.md`.
 | The search: sites in parallel, barrios one after the other, dollar rate, merge, sort | `src/server/search.ts` |
 | One adapter per site (URLs, fields, a pure parser tested against `fixtures/`) | `src/server/sites/` |
 | The headless Chrome for the sites behind Cloudflare / AWS WAF | `src/server/browser.ts` |
+| Alerts: storage, the every-minute scheduler, sending through WAHA | `src/server/watches.ts`, `src/server/whatsapp.ts`, `src/shared/alerts.ts` |
+| Places: Capital barrios by hand, GBA generated (`npm run places`), barrio outlines (`npm run barrios`) | `src/shared/places.ts`, `scripts/` |
 | Cache (SQLite): searches 20 min, listing details 14 days, dollar 6 h | `src/server/cache.ts` |
 | Total, filters, merge, URL, breakdown, map geometry (shared by server and UI) | `src/shared/` |
 | The interface (Svelte 5 + Leaflet) | `src/web/` |

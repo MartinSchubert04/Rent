@@ -1,5 +1,7 @@
 # Rent en el server: un contenedor con la app (API + interfaz) y su Chromium. Publica solo
-# 127.0.0.1:7720; afuera se ve por la tailnet con `tailscale serve` (deploy.sh). Ver deploy/README.md.
+# 127.0.0.1:7720; afuera se ve por la tailnet con `tailscale serve` (deploy.sh). Para las alertas
+# entra a la red de Docker del WAHA (http://waha:3000) y lee su clave de deploy/.env (que arma
+# deploy.sh, fuera del repo). Ver deploy/README.md.
 name: rent
 
 services:
@@ -10,6 +12,15 @@ services:
     image: rent:latest
     container_name: rent
     restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      RENT_URL: ${RENT_URL:-http://mrtn-server:7720}
+      WAHA_URL: http://waha:3000
+    networks:
+      - default
+      - waha
     ports:
       - "127.0.0.1:7720:7720"
     volumes:
@@ -28,3 +39,8 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
+
+networks:
+  waha:
+    external: true
+    name: ${WAHA_NETWORK:-n8n_net}

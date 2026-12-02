@@ -1,5 +1,6 @@
 /* Piezas compartidas de la interfaz, con los colores y la letra del tema Neovim de Ethereon (como
-   Tramo): botones, chips, pildoras, interruptores, campos, avisos y el giro de "cargando". */
+   Tramo): barras de desplazamiento finas, botones, chips, pildoras, interruptores, campos, avisos
+   y el giro de "cargando". */
 
 * {
   box-sizing: border-box;
@@ -37,6 +38,30 @@ button {
 
 a {
   color: var(--syn-key);
+}
+
+/* Barras de desplazamiento finas y casi transparentes: se notan al pasar por encima. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--text) 18%, transparent) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 18%, transparent);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--text) 35%, transparent);
 }
 
 ::selection {

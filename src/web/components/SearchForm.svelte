@@ -2,10 +2,11 @@
      los avisos sin expensas y los sitios. Barrios, ambientes y sitios se le piden a los sitios
      (hace falta Buscar); el resto filtra lo que ya vino, al instante. -->
 <script lang="ts">
-  import { ChevronDown, LoaderCircle, Search } from "@lucide/svelte";
+  import { ChevronDown, LoaderCircle, Search, Trash2 } from "@lucide/svelte";
+  import { place } from "../../shared/places.ts";
   import { problem, SITE_IDS, SITE_NAME } from "../../shared/query.ts";
   import type { SiteId } from "../../shared/types.ts";
-  import { query, remember, run, search, stale } from "../lib/state.svelte";
+  import { clearZone, query, remember, run, search, stale } from "../lib/state.svelte";
   import AreaPicker from "./AreaPicker.svelte";
   import MoneyField from "./MoneyField.svelte";
 
@@ -29,13 +30,20 @@
 
   $effect(() => {
     // Los filtros que no piden nada nuevo quedan guardados igual (URL y localStorage).
-    void [query.maxTotal, query.minM2, query.temporary, query.unknownExpenses];
+    void [query.maxTotal, query.minM2, query.temporary, query.unknownExpenses, query.zone];
     remember();
   });
 </script>
 
 <form class="form" onsubmit={go}>
-  <AreaPicker bind:areas={query.areas} />
+  {#if query.zone}
+    <div class="zone">
+      <span><strong>Zona dibujada</strong> <span class="dim">· {query.areas.map((a) => place(a)?.name ?? a).join(", ")}</span></span>
+      <button type="button" class="btn" onclick={clearZone}><Trash2 size={14} /> Borrar</button>
+    </div>
+  {:else}
+    <AreaPicker bind:areas={query.areas} />
+  {/if}
 
   <div class="line">
     <span class="lbl">Ambientes</span>
@@ -98,6 +106,24 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
+  }
+
+  .zone {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 44px;
+    padding: 6px 6px 6px 12px;
+    border: 1px solid var(--accent);
+    border-radius: 12px;
+    font-size: 12.5px;
+  }
+
+  .zone .btn {
+    min-height: 32px;
+    padding: 0 10px;
+    flex: none;
   }
 
   .line {

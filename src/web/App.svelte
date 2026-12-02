@@ -2,15 +2,18 @@
      derecha el mapa con un pin por aviso. En el telefono el mapa va arriba y la lista abajo.
      Tocar un aviso lo marca en el mapa; tocar un pin lleva la lista hasta ese aviso. -->
 <script lang="ts">
+  import { Bell, BellPlus } from "@lucide/svelte";
   import { onMount } from "svelte";
   import { ago } from "../shared/describe.ts";
   import { applyFilters } from "../shared/filters.ts";
   import { pesos } from "../shared/money.ts";
   import { problem, SITE_NAME } from "../shared/query.ts";
+  import AlertsPanel from "./components/AlertsPanel.svelte";
   import ListingRow from "./components/ListingRow.svelte";
   import MapView from "./components/MapView.svelte";
   import SearchForm from "./components/SearchForm.svelte";
-  import { applyTheme, query, run, search, select, selection, THEMES, ui, type ThemeId } from "./lib/state.svelte";
+  import { alerts } from "./lib/alerts.svelte";
+  import { query, run, search, select, selection } from "./lib/state.svelte";
 
   const list = $derived(run.result ? applyFilters(run.result.listings, query) : []);
   const hidden = $derived(run.result ? run.result.listings.length - list.length : 0);
@@ -36,9 +39,7 @@
   <aside class="panel" bind:this={panel}>
     <header class="top">
       <h1>Rent <span class="dim">alquileres al menor total</span></h1>
-      <select class="theme" aria-label="Tema" value={ui.theme} onchange={(e) => applyTheme(e.currentTarget.value as ThemeId)}>
-        {#each THEMES as t (t.id)}<option value={t.id}>{t.label}</option>{/each}
-      </select>
+      <button class="btn bell" onclick={() => (alerts.open = true)}><Bell size={15} /> Alertas</button>
     </header>
 
     <SearchForm />
@@ -69,18 +70,19 @@
           {#if list.length}<span class="muted"> · desde {pesos(list[0].total)}</span>{/if}
         </div>
         <div class="dim small">
-          Total = alquiler + expensas + otros cargos. Dólar {r.usd.source.replace("dólar ", "")} a {pesos(r.usd.rate)} · buscado {ago(r.at)}
+          Total = alquiler + expensas + otros cargos. Dólar {r.usd.source.replace("dólar ", "")} a {pesos(r.usd.rate)} · {r.complete ? `buscado ${ago(r.at)}` : "siguen llegando avisos…"}
         </div>
+        <button class="btn notify" onclick={() => (alerts.open = true)}><BellPlus size={15} /> Avisarme por WhatsApp</button>
         <div class="counts">
           {#each r.sites as s (s.site)}
-            <span class="pill" class:ok={!s.error && s.count > 0} class:warn={!!s.error}>{SITE_NAME[s.site]} {s.error ? "✕" : s.count}</span>
+            <span class="pill" class:ok={!s.error && s.count > 0} class:warn={!!s.error}>{SITE_NAME[s.site]} {s.error ? "✕" : s.done ? s.count : `${s.count}…`}</span>
           {/each}
         </div>
         {#each errors as s (s.site)}
           <p class="notice warn">{s.error}</p>
         {/each}
         {#if hidden > 0}
-          <p class="dim small">{hidden} {hidden === 1 ? "aviso queda afuera" : "avisos quedan afuera"} por los filtros.</p>
+          <p class="dim small">{hidden} {hidden === 1 ? "aviso queda afuera" : "avisos quedan afuera"} {query.zone ? "de la zona o por los filtros" : "por los filtros"}.</p>
         {/if}
         {#if unmapped > 0}
           <p class="dim small">{unmapped} sin ubicación exacta: están en la lista pero no en el mapa.</p>
@@ -96,7 +98,7 @@
       </section>
     {:else if !run.busy}
       <section class="empty">
-        <p>Elegí uno o más barrios y tocá <strong>Buscar</strong>.</p>
+        <p>Elegí uno o más barrios y tocá <strong>Buscar</strong>, o dibujá una zona en el mapa.</p>
         <p class="dim">
           Rent busca en MercadoLibre, Zonaprop y Argenprop, junta el mismo departamento publicado en varios sitios y los ordena por lo
           que pagás por mes: alquiler + expensas.
@@ -109,6 +111,10 @@
     <MapView {list} />
   </main>
 </div>
+
+{#if alerts.open}
+  <AlertsPanel />
+{/if}
 
 <style>
   .app {
@@ -144,14 +150,17 @@
     font-weight: 400;
   }
 
-  .theme {
-    min-height: 32px;
-    padding: 0 8px;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    background: var(--panel);
-    color: var(--text-2);
-    font-size: 12px;
+  .bell {
+    min-height: 34px;
+    padding: 0 12px;
+    font-size: 12.5px;
+  }
+
+  .notify {
+    align-self: flex-start;
+    min-height: 34px;
+    padding: 0 12px;
+    font-size: 12.5px;
   }
 
   .progress {

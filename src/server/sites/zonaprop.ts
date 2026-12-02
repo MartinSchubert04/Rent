@@ -41,9 +41,13 @@ export interface ZLocation {
 
 const money = (p: ZPrice): Money | null => (p.amount > 0 ? { amount: p.amount, currency: p.currency === "USD" ? "USD" : "ARS" } : null);
 
-/** La ubicacion de Zonaprop que corresponde a un barrio: la de mismo nombre, o la primera. */
-export function pickLocation(list: ZLocation[], name: string): ZLocation | null {
-  return list.find((l) => fold(l.name) === fold(name)) ?? list[0] ?? null;
+/**
+ * La ubicacion de Zonaprop que corresponde a un lugar: la de mismo nombre, y entre esas la del nivel
+ * que corresponde (`C`: barrio de Capital o partido del GBA; `D`: zona o localidad), o la primera.
+ */
+export function pickLocation(list: ZLocation[], name: string, level: "C" | "D" | null = null): ZLocation | null {
+  const same = list.filter((l) => fold(l.name) === fold(name));
+  return same.find((l) => level && l.id.startsWith(`V1-${level}-`)) ?? same[0] ?? list[0] ?? null;
 }
 
 /** Que campo del pedido lleva el id: los barrios (V1-C) van en `city`, las zonas (V1-D) en `zone`. */
@@ -103,7 +107,9 @@ export function parsePostings(json: { listPostings?: ZPosting[] }, areaName: str
 }
 
 async function locationId(area: string): Promise<string | null> {
-  const name = place(area)?.name ?? area;
+  const p = place(area);
+  const name = p?.name ?? area;
+  const level = p?.kind === "localidad" ? "D" : p?.kind === "partido" ? "C" : null;
   const loc = await cached(`zp:loc:${area}`, 60 * DAY, () =>
     onSite("zonaprop", HOME, async (tab) => {
       const list = await tab.evaluate(async (n: string) => {
@@ -113,6 +119,7 @@ async function locationId(area: string): Promise<string | null> {
       return pickLocation(
         list.filter((l) => /^V1-[CD]-/.test(l.id)),
         name,
+        level,
       );
     }),
   );

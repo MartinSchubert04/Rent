@@ -22,14 +22,20 @@ trimmed response in `src/server/sites/fixtures/`.
   (balanced JSON extraction). Coordinates are in `polycard.metadata.latitude/longitude`; some are
   approximate (a few land in the wrong barrio, which is why the map frames the 5–95 percentile).
 - Listing page: `{"id":"Expensas","text":"330.000 ARS"}` and the `LOCATION_RE` block for the address.
-- Barrio ids in `src/shared/places.ts` are MercadoLibre's slugs.
+- Capital barrio ids in `src/shared/places.ts` are MercadoLibre's slugs; every place carries its
+  MercadoLibre path (`capital-federal/palermo`, `bsas-gba-norte/san-isidro/martinez`). A wrong slug
+  returns no results, never other places' results.
+- GBA places come from `https://api.mercadolibre.com/classified_locations/` (states → cities →
+  neighborhoods, public, with approximate coordinates). `scripts/places.mjs` drops coordinates that
+  fall inside Capital or more than ~30 km from their partido (gated communities placed by hand).
 
 ## Zonaprop
 
 - Home page `https://www.zonaprop.com.ar/departamentos-alquiler.html` passes Cloudflare's automatic
   check in a few seconds in a plain headless Chrome.
-- Barrio → location id with its autocomplete (cached 60 days); `V1-C-*` (barrio) goes in `city`,
-  `V1-D-*` (zone, like Palermo Soho) in `zone`.
+- Place → location id with its autocomplete (cached 60 days); `V1-C-*` (Capital barrio or GBA
+  partido) goes in `city`, `V1-D-*` (zone like Palermo Soho, or GBA locality like Martínez) in
+  `zone`. Same-name results are told apart by that level.
 - `POST /rplis-api/postings` with the body from `body()`, `sort: "low_price"`, 30 per page, three
   pages per barrio.
 - `expenses.amount` 0 means not published. Temporary rentals are detected by their text.
@@ -38,7 +44,8 @@ trimmed response in `src/server/sites/fixtures/`.
 
 - `https://www.argenprop.com/departamentos/alquiler/<slug>/<rooms>orden-menorprecio[?pagina-N]`,
   rooms `monoambiente/` or `N-ambientes/`. The slug mostly matches MercadoLibre's; exceptions are
-  in `places.ts` (`boca`, `pompeya`, `villa-general-mitre`; Santa Rita has none).
+  in `places.ts` (`boca`, `pompeya`, `villa-general-mitre`; Santa Rita has none). GBA localities use
+  their own slug (`martinez`, `villa-ballester`), partidos `partido-de-<slug>`.
 - Cards: `.listing__item`, price from `[data-moneda][data-precio]`, expensas from
   `.card__expenses`, features from `.card__main-features`. The first photo is in `src`, the rest in
   `data-src`.

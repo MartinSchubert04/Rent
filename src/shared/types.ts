@@ -55,6 +55,11 @@ export interface Priced extends Listing {
 export interface Query {
   /** Ids de barrios de places.ts */
   areas: string[];
+  /**
+   * La zona dibujada en el mapa ([lat, lng] por vertice), o null. Con zona, los barrios son los que
+   * toca y solo quedan los avisos de adentro.
+   */
+  zone: [number, number][] | null;
   /** Ambientes aceptados (4 = 4 o mas); vacio = cualquiera. */
   rooms: number[];
   /** Total maximo en pesos (alquiler + expensas); null = sin tope. */
@@ -71,6 +76,8 @@ export interface SiteReport {
   count: number;
   error: string | null;
   ms: number;
+  /** Si ya termino (en un resultado parcial, los que siguen buscando estan en false). */
+  done: boolean;
 }
 
 export interface SearchResult {
@@ -80,4 +87,26 @@ export interface SearchResult {
   /** Pesos por dolar usados para pasar los avisos en USD. */
   usd: { rate: number; source: string };
   at: number;
+  /** false mientras algun sitio sigue buscando (los resultados llegan de a partes). */
+  complete: boolean;
+}
+
+/** Cuando corre una alerta: cada N horas, o a ciertas horas ("09:00") de ciertos dias (0 = domingo). */
+export type Schedule = { kind: "every"; hours: number } | { kind: "at"; times: string[]; days: number[] };
+
+/** Una busqueda guardada que corre sola y manda lo que encuentra por WhatsApp. */
+export interface Watch {
+  id: string;
+  name: string;
+  query: Query;
+  schedule: Schedule;
+  /** Mandar solo los avisos que no se mandaron antes (si no hay, no manda nada). */
+  onlyNew: boolean;
+  /** Cuantos avisos manda como mucho (los mas baratos). */
+  count: number;
+  enabled: boolean;
+  lastRun: number | null;
+  nextRun: number | null;
+  /** Que paso la ultima vez, en palabras ("Mandé 3 avisos nuevos", "Sin avisos nuevos", un error). */
+  lastResult: string | null;
 }

@@ -1,10 +1,12 @@
 # CLAUDE.md
 
-Rent: a web app to find the cheapest apartment to rent in Buenos Aires. Pick barrios, rooms, a
-maximum monthly total and minimum m²; it reads MercadoLibre, Zonaprop and Argenprop, merges the
+Rent: a web app to find the cheapest apartment to rent in Buenos Aires. Pick barrios or GBA
+localities (or draw a zone on the map), rooms, a maximum monthly total and minimum m²; it reads
+MercadoLibre, Zonaprop and Argenprop (showing each site's results as they arrive), merges the
 same apartment listed on several sites and ranks by the monthly total (rent + expensas + other
 charges). A list with photos and the breakdown of each total, next to a Leaflet map whose pins show
-the short total ("850k", "1.2M"); tapping one moves the other. Node server (TypeScript run
+the short total ("850k", "1.2M"); tapping one moves the other. Saved searches run on a schedule
+and send the cheapest or new listings by WhatsApp (the server's WAHA). Node server (TypeScript run
 directly, `node:sqlite` cache, headless Chrome for the protected sites) + Svelte 5 interface, in
 Docker on the home server, only in the tailnet.
 
@@ -27,6 +29,8 @@ npm run dev      # interface on 127.0.0.1:5174, /api proxied to the server
 npm run check    # svelte-check
 npm test         # vitest (src/**/*.test.ts), no network
 npm run build    # interface in dist/
+npm run places   # regenerate src/shared/places.data.json (GBA, from MercadoLibre's locations API)
+npm run barrios  # regenerate src/shared/barrios.data.json (Capital barrio outlines, open data)
 ```
 
 Before calling a change done: `npm run check` with no errors or warnings, `npm test` and
@@ -45,16 +49,19 @@ something new, major only after asking. Docs-only changes: commit and push, no t
 ## Structure
 
 ```
-src/shared/          logic used by server and interface (tested): types, places (barrios and each
-                     site's slug), query (defaults, URL, normalize), money (total, formats, short),
-                     filters (merge, filters, plausible), describe (breakdown, specs, thirds), geo
-                     (pin declutter, map framing)
-src/server/          main.ts (HTTP + SSE + static), search.ts (orchestrator), browser.ts (headless
-                     Chrome over DevTools), cache.ts (SQLite), fx.ts (dólar MEP), net.ts (fetch,
-                     serial queues)
+src/shared/          logic used by server and interface (tested): types, places (Capital + GBA,
+                     each site's slug, which places a drawn zone touches), query (defaults, URL,
+                     normalize), money (total, formats, short), filters (merge, filters, zone),
+                     describe (breakdown, specs, thirds), geo (pin declutter, framing, polygons),
+                     alerts (schedule, next run, what to send, the message)
+src/server/          main.ts (HTTP + SSE + alerts API + static), search.ts (orchestrator, partial
+                     results), browser.ts (headless Chrome over DevTools), cache.ts (SQLite),
+                     watches.ts (alerts + scheduler), whatsapp.ts (WAHA), fx.ts (dólar MEP), net.ts
 src/server/sites/    one adapter per site + fixtures/ (real trimmed responses) + sites.test.ts
 src/web/             App.svelte, components/ (AreaPicker, SearchForm, MoneyField, ListingRow,
-                     MapView), lib/state.svelte.ts (query, run, selection, theme), styles/
+                     MapView with zone drawing, AlertsPanel, AlertForm), lib/ (state: query, run,
+                     selection, drawing; alerts), styles/
+scripts/             places.mjs and barrios.mjs (generate the place data)
 deploy/              Dockerfile, docker-compose.yml, deploy.sh (pull, build, health, tailscale serve)
 ```
 
@@ -71,7 +78,9 @@ deploy/              Dockerfile, docker-compose.yml, deploy.sh (pull, build, hea
 - **Filters don't refetch.** Only barrios, rooms and sites go to the sites; the rest is
   `applyFilters()`.
 - **Old data keeps loading**: a new query field gets a default in `normalize()`.
-- **Themes only through variables** in `src/web/styles/themes.css`.
+- **Colors only through variables** in `src/web/styles/themes.css` (one theme, Ethereon's Neovim).
+- **No secrets in the repo.** The WAHA key lives in `deploy/.env` on the server (made by
+  `deploy.sh` from WAHA's own `.env`); WhatsApp goes to the session's own number, no phone stored.
 - **Clean code**: logic in `src/shared/` (no DOM), components render. No dead or commented code.
 - **Every file starts with a comment** saying what it does and why, in Spanish.
 - Docs in English; code comments and commit bodies in Spanish; interface text in Spanish

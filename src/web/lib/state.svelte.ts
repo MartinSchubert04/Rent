@@ -1,17 +1,13 @@
-// El estado de la interfaz: la busqueda (guardada en la URL y en localStorage), el tema, la
-// busqueda en curso (Server-Sent Events de /api/search, con el avance por sitio), el resultado y el
-// aviso elegido (el que se toco en la lista o en el mapa).
-import { normalize, fromParams, searchParams, toHash } from "../../shared/query.ts";
+// El estado de la interfaz: la busqueda (guardada en la URL y en localStorage), la zona dibujada en
+// el mapa, la busqueda en curso (Server-Sent Events de /api/search, con el avance por sitio), el
+// resultado y el aviso elegido (el que se toco en la lista o en el mapa).
+import { simplify, type LatLng } from "../../shared/geo.ts";
+import { areasIn } from "../../shared/places.ts";
+import { MAX_AREAS, normalize, fromParams, searchParams, toHash } from "../../shared/query.ts";
 import type { Query, SearchResult, SiteId } from "../../shared/types.ts";
 
-export type ThemeId = "neovim" | "nightshade" | "oxblood" | "paper";
-
-export const THEMES: { id: ThemeId; label: string }[] = [
-  { id: "neovim", label: "Neovim" },
-  { id: "nightshade", label: "Nightshade" },
-  { id: "oxblood", label: "Oxblood" },
-  { id: "paper", label: "Papel" },
-];
+/** Cuanto se simplifica el trazo de la zona, en grados (~20 m). */
+const ZONE_TOL = 0.0002;
 
 const read = <T>(key: string): T | null => {
   try {
@@ -36,16 +32,6 @@ function initialQuery(): Query {
   return normalize(read<Partial<Query>>("rent.query"));
 }
 
-export const ui = $state({
-  theme: (read<ThemeId>("rent.theme") ?? "neovim") as ThemeId,
-});
-
-export function applyTheme(t: ThemeId) {
-  ui.theme = t;
-  document.documentElement.dataset.theme = t;
-  write("rent.theme", t);
-}
-
 export const query = $state<Query>(initialQuery());
 
 export interface SiteProgress {
@@ -61,6 +47,8 @@ export const run = $state({
   error: null as string | null,
   /** Lo que se le pidio al servidor la ultima vez (para saber si hay que volver a buscar). */
   asked: "",
+  /** Cuenta las busquedas: el mapa encuadra una vez por busqueda, con los primeros resultados. */
+  id: 0,
 });
 
 export const selection = $state({
@@ -84,6 +72,42 @@ export function remember() {
 /** Si lo que cambio en la busqueda necesita volver a preguntarle a los sitios. */
 export const stale = () => searchParams(query).toString() !== run.asked;
 
+export const draw = $state({
+  /** Dibujando: el mapa no se mueve y el dedo o el mouse trazan la zona. */
+  on: false,
+  error: null as string | null,
+});
+
+/** La zona recien trazada: se simplifica, se ve que barrios toca y se busca en ellos. */
+export function setZone(path: LatLng[]) {
+  draw.on = false;
+  const zone = path.length >= 3 ? simplify([...path, path[0]], ZONE_TOL).slice(0, -1) : [];
+  if (zone.length < 3) {
+    draw.error = "Dibujá una zona más grande, rodeando lo que te interesa";
+    return;
+  }
+  const areas = areasIn(zone);
+  if (!areas.length) {
+    draw.error = "Esa zona no toca ningún barrio de Capital";
+    return;
+  }
+  if (areas.length > MAX_AREAS) {
+    draw.error = `La zona toca ${areas.length} barrios: dibujá una más chica (hasta ${MAX_AREAS})`;
+    return;
+  }
+  draw.error = null;
+  query.zone = zone;
+  query.areas = areas;
+  search();
+}
+
+/** Borra la zona: quedan sus barrios elegidos y vuelven los avisos de afuera (sin buscar de nuevo). */
+export function clearZone() {
+  query.zone = null;
+  draw.error = null;
+  remember();
+}
+
 let source: EventSource | null = null;
 
 export function search() {
@@ -94,12 +118,17 @@ export function search() {
   run.error = null;
   run.progress = {};
   run.asked = params;
+  run.id++;
+  run.result = null;
   select(null, "list");
   const es = new EventSource(`/api/search?${params}`);
   source = es;
   es.addEventListener("progress", (e) => {
     const p = JSON.parse((e as MessageEvent<string>).data) as SiteProgress & { site: SiteId };
     run.progress[p.site] = { area: p.area, done: p.done, total: p.total };
+  });
+  es.addEventListener("partial", (e) => {
+    run.result = JSON.parse((e as MessageEvent<string>).data) as SearchResult;
   });
   es.addEventListener("result", (e) => {
     run.result = JSON.parse((e as MessageEvent<string>).data) as SearchResult;

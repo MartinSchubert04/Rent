@@ -49,7 +49,7 @@ describe("MercadoLibre", () => {
     expect(roomsSegment(null)).toBe("");
     expect(roomsSegment({ min: 1, max: 1 })).toBe("1-ambiente/");
     expect(roomsSegment({ min: 3, max: null })).toBe("mas-de-3-ambientes/");
-    expect(searchUrl("palermo", { min: 2, max: 3 })).toBe(
+    expect(searchUrl("capital-federal/palermo", { min: 2, max: 3 })).toBe(
       "https://inmuebles.mercadolibre.com.ar/departamentos/alquiler/2-a-3-ambientes/capital-federal/palermo/_OrderId_PRICE_DisplayType_M",
     );
   });
@@ -72,6 +72,12 @@ describe("Zonaprop", () => {
       { id: "V1-C-4", name: "Palermo" },
     ];
     expect(pickLocation(list as never, "palermo")?.id).toBe("V1-C-4");
+    const twins = [
+      { id: "V1-D-1005059", name: "San Isidro", label: "barrio" },
+      { id: "V1-C-1005056", name: "San Isidro", label: "departamento" },
+    ];
+    expect(pickLocation(twins, "San Isidro", "C")?.id).toBe("V1-C-1005056");
+    expect(pickLocation(twins, "San Isidro", "D")?.id).toBe("V1-D-1005059");
     expect(locationField("V1-C-4")).toEqual({ city: "4", zone: null });
     expect(locationField("V1-D-1003693")).toEqual({ city: null, zone: "1003693" });
     expect(body("V1-C-4", { min: 2, max: 2 }, 3)).toMatchObject({ pagina: 3, tipoDeOperacion: "2", city: "4" });

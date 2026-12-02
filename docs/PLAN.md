@@ -10,11 +10,18 @@
 - Progress per site while searching (Server-Sent Events).
 - Docker on the home server, only in the tailnet.
 
+## Done (v0.2.0)
+
+- Draw a zone on the map; search the places it touches and keep what's inside.
+- GBA partidos and localities (1098, from MercadoLibre's public locations API) next to Capital.
+- Results per site as they arrive (SSE "partial").
+- WhatsApp alerts on a schedule (every N hours or at given times and days) through the server's
+  WAHA: the cheapest or only the new listings.
+- One theme (no selector); thin transparent scrollbars.
+
 ## Ideas
 
 - Price per m² as a sort option.
-- Watched searches with a notification when something cheaper appears (like Tramo's alerts).
-- More barrios outside CABA (GBA norte): the three sites have them, `places.ts` doesn't yet.
 - Expensas for the MercadoLibre listings beyond the first 60 per barrio.
 
 ## Discarded

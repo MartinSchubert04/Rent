@@ -1,8 +1,9 @@
 # Design
 
 Rent uses the same look as Tramo: Ethereon's Neovim palette (near-black, grays, one white for what
-matters, JetBrains Mono), rounded cards, pills and chips. Themes live only in
-`src/web/styles/themes.css`; components never hardcode colors. `--cheap`, `--mid` and `--pricey`
+matters, JetBrains Mono), rounded cards, pills and chips. One theme, no selector. Colors live only
+in `src/web/styles/themes.css`; components never hardcode colors. Scrollbars are thin (6 px) and
+nearly transparent, brighter on hover. `--cheap`, `--mid` and `--pricey`
 color the price thirds on the map.
 
 ## Layout
@@ -23,6 +24,15 @@ it is listed on. The cheapest gets a "Más barato" pill. A selected row has the 
 - Border color by third of price within the current list. Overlapping pins become dots (filled
   with the same color); cheaper ones keep their label first; the selected one always does.
 - The selected pin is filled with the accent color.
+- Top left: "Dibujar zona". While drawing the map doesn't pan and a white pill says what to do; the
+  zone stays drawn with a thin accent outline, with "Redibujar zona" and "Borrar zona".
+- OpenStreetMap tiles inverted and dimmed to match the dark theme.
+
+## Alerts
+
+A side panel (full screen on the phone) from "Alertas" in the header or "Avisarme por WhatsApp"
+under the results: each alert as a card with its schedule in words ("Todos los días a las 09:00 y
+18:00"), next run, last result, an on/off switch and Probar ahora / Abrir / edit / delete.
 
 ## Text
 

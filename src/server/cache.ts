@@ -15,6 +15,11 @@ export const MINUTE = 60_000;
 
 let db: DatabaseSync | null = null;
 
+/** La base (la usan tambien las alertas, en su propia tabla). */
+export function database(): DatabaseSync {
+  return open();
+}
+
 function open(): DatabaseSync {
   if (db) return db;
   const dir = process.env.RENT_DATA ?? "data";

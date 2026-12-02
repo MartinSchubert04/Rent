@@ -23,8 +23,9 @@ export function roomsSegment(r: { min: number; max: number | null } | null): str
   return `${r.min}-a-${r.max}-ambientes/`;
 }
 
-export const searchUrl = (area: string, rooms: { min: number; max: number | null } | null) =>
-  `${BASE}/${roomsSegment(rooms)}capital-federal/${area}/_OrderId_PRICE_DisplayType_M`;
+/** `path`: el camino del lugar en MercadoLibre ("capital-federal/palermo", "bsas-gba-norte/san-isidro/martinez"). */
+export const searchUrl = (path: string, rooms: { min: number; max: number | null } | null) =>
+  `${BASE}/${roomsSegment(rooms)}${path}/_OrderId_PRICE_DisplayType_M`;
 
 export const photoUrl = (id: string) => `https://http2.mlstatic.com/D_NQ_NP_${id}-O.webp`;
 
@@ -92,7 +93,7 @@ export function parseItem(html: string): ItemInfo {
   const expenses = e ? parsePrice(e.replace(/ARS/, "$").replace(/USD/, "USD ")) : null;
   const address = a
     .replace(/\s+/g, " ")
-    .replace(/(, Capital Federal)+$/, "")
+    .replace(/(, (Capital Federal|Bs\.As\. G\.B\.A\. (Norte|Sur|Oeste)))+$/, "")
     .trim();
   return { expenses, address };
 }
@@ -102,10 +103,11 @@ async function item(l: Listing): Promise<Listing> {
   return { ...l, expenses: info.expenses, address: info.address || l.address };
 }
 
-/** Los avisos mas baratos de un barrio, con expensas y direccion. */
+/** Los avisos mas baratos de un lugar, con expensas y direccion. */
 export async function mercadolibre(area: string, rooms: { min: number; max: number | null } | null): Promise<Listing[]> {
-  const name = place(area)?.name ?? area;
-  const html = await queue(() => getText(searchUrl(area, rooms)));
-  const found = parseSearch(html, name).slice(0, DETAILS);
+  const p = place(area);
+  if (!p) return [];
+  const html = await queue(() => getText(searchUrl(p.ml, rooms)));
+  const found = parseSearch(html, p.name).slice(0, DETAILS);
   return pool(found, 3, (l) => item(l).catch(() => l));
 }

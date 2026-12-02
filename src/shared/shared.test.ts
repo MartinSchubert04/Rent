@@ -5,7 +5,7 @@ import { ago, breakdown, specs, tiers } from "./describe.ts";
 import { applyFilters, dedupe, isTemporary, plausible, roomRange } from "./filters.ts";
 import { core, declutter } from "./geo.ts";
 import { money, parsePrice, pesos, priced, short } from "./money.ts";
-import { findPlaces } from "./places.ts";
+import { areasIn, findPlaces, place } from "./places.ts";
 import { defaultQuery, fromParams, normalize, problem, searchParams, toHash } from "./query.ts";
 import type { Listing, Priced, Query } from "./types.ts";
 
@@ -116,7 +116,8 @@ describe("query", () => {
   });
 
   it("dice que falta para buscar", () => {
-    expect(problem(defaultQuery())).toBe("Elegí al menos un barrio");
+    expect(problem(defaultQuery())).toBe("Elegí al menos un barrio o dibujá una zona");
+    expect(problem({ ...defaultQuery(), zone: [[0, 0], [0, 1], [1, 1]] })).toBe("La zona no toca ningún barrio de Capital");
     expect(problem(q({ sites: [] }))).toBe("Prendé al menos un sitio");
     expect(problem(q())).toBeNull();
   });
@@ -132,6 +133,21 @@ describe("places", () => {
   it("encuentra barrios sin tildes y por su barrio grande", () => {
     expect(findPlaces("nunez").map((p) => p.id)).toContain("nunez");
     expect(findPlaces("palermo").length).toBeGreaterThan(1);
+  });
+
+  it("encuentra partidos y localidades del GBA, lo que empieza igual primero", () => {
+    expect(findPlaces("martinez")[0]).toMatchObject({ id: "san-isidro/martinez", argenprop: "martinez", ml: "bsas-gba-norte/san-isidro/martinez" });
+    expect(findPlaces("devoto")[0].id).toBe("villa-devoto");
+    expect(findPlaces("san martin").map((p) => p.id)).toContain("general-san-martin");
+    expect(place("general-san-martin")?.argenprop).toBe("partido-de-general-san-martin");
+  });
+
+  it("dice que lugares toca una zona dibujada", () => {
+    // un cuadrado chico en el medio de Palermo, y otro alrededor de Martinez
+    const palermo: [number, number][] = [[-34.583, -58.428], [-34.583, -58.418], [-34.578, -58.418], [-34.578, -58.428]];
+    expect(areasIn(palermo)).toEqual(["palermo"]);
+    const martinez: [number, number][] = [[-34.5, -58.522], [-34.5, -58.51], [-34.49, -58.51], [-34.49, -58.522]];
+    expect(areasIn(martinez)).toContain("san-isidro/martinez");
   });
 });
 

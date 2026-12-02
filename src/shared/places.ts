@@ -1,19 +1,41 @@
-// Los barrios de CABA (y las zonas que los sitios separan, como Palermo Soho o Belgrano R) con el
-// nombre que usa cada sitio en sus URLs. El id es el de MercadoLibre. Argenprop usa casi los mismos
-// (verificados uno por uno el 2026-12-02); Zonaprop se resuelve por nombre con su autocompletado
-// (sites/zonaprop.ts). null: ese sitio no tiene ese barrio.
+// Los lugares donde se puede buscar: los barrios de Capital (y las zonas que los sitios separan, como
+// Palermo Soho o Belgrano R), a mano, verificados en cada sitio el 2026-12-02; y los partidos y
+// localidades del Gran Buenos Aires, generados de la API de ubicaciones de MercadoLibre
+// (places.data.json, scripts/places.mjs). Cada uno con su camino en MercadoLibre y su slug en
+// Argenprop (null: ese sitio no lo tiene); Zonaprop se resuelve por nombre (sites/zonaprop.ts).
+
+import BARRIOS from "./barrios.data.json" with { type: "json" };
+import { inside, touched, type LatLng } from "./geo.ts";
+import GBA from "./places.data.json" with { type: "json" };
 
 export interface Place {
   id: string;
   name: string;
-  /** El barrio grande al que pertenece una zona (Palermo Soho → Palermo). */
+  /** Donde esta: el barrio grande de una zona (Palermo Soho → Palermo) o el partido de una localidad. */
   parent: string | null;
+  kind: "barrio" | "partido" | "localidad";
+  /** El camino en las URLs de MercadoLibre ("capital-federal/palermo", "bsas-gba-norte/san-isidro/martinez"). */
+  ml: string;
   argenprop: string | null;
+  /** Centro aproximado (solo GBA: los barrios de Capital tienen su contorno en barrios.data.json). */
+  lat: number | null;
+  lng: number | null;
 }
 
-const P = (id: string, name: string, parent: string | null = null, argenprop: string | null = id): Place => ({ id, name, parent, argenprop });
+const P = (id: string, name: string, parent: string | null = null, argenprop: string | null = id): Place => ({
+  id,
+  name,
+  parent,
+  kind: "barrio",
+  ml: `capital-federal/${id}`,
+  argenprop,
+  lat: null,
+  lng: null,
+});
 
-export const PLACES: Place[] = [
+type Row = [string, string, string | null, string, string, number | null, number | null];
+
+const CABA: Place[] = [
   P("agronomia", "Agronomía"),
   P("almagro", "Almagro"),
   P("balvanera", "Balvanera"),
@@ -79,6 +101,19 @@ export const PLACES: Place[] = [
   P("villa-urquiza", "Villa Urquiza"),
 ];
 
+const OUTSIDE: Place[] = (GBA as Row[]).map(([id, name, parent, ml, argenprop, lat, lng]) => ({
+  id,
+  name,
+  parent,
+  kind: parent ? "localidad" : "partido",
+  ml,
+  argenprop,
+  lat,
+  lng,
+}));
+
+export const PLACES: Place[] = [...CABA, ...OUTSIDE];
+
 const BY_ID = new Map(PLACES.map((p) => [p.id, p]));
 
 export const place = (id: string) => BY_ID.get(id);
@@ -86,9 +121,43 @@ export const place = (id: string) => BY_ID.get(id);
 /** Sin tildes ni mayusculas, para buscar "nunez" o "Núñez" por igual. */
 export const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
-/** Los barrios cuyo nombre (o el de su barrio grande) contiene el texto. */
+/** "Martínez, San Isidro" o "Palermo". */
+export const placeLabel = (p: Place) => (p.kind === "localidad" ? `${p.name}, ${p.parent}` : p.name);
+
+// Los lugares del GBA que cuentan para una zona dibujada: las localidades, y los partidos que no
+// tienen localidades separadas (Caseros, Beccar).
+const WITH_CHILDREN = new Set(OUTSIDE.flatMap((p) => (p.parent ? [p.parent] : [])));
+const POINTS = OUTSIDE.filter((p) => p.lat != null && p.lng != null && (p.kind === "localidad" || !WITH_CHILDREN.has(p.name)));
+
+/**
+ * Los lugares que toca una zona dibujada: los barrios de Capital cuyo contorno toca (barrios.data.json,
+ * scripts/barrios.mjs) y las localidades del GBA cuyo centro cae adentro.
+ */
+export function areasIn(zone: LatLng[]): string[] {
+  const caba = touched(zone, BARRIOS as unknown as Record<string, LatLng[]>);
+  const gba = POINTS.filter((p) => inside([p.lat!, p.lng!], zone)).map((p) => p.id);
+  return [...caba, ...gba];
+}
+
+const RANK: Record<Place["kind"], number> = { barrio: 0, partido: 1, localidad: 2 };
+
+/**
+ * Los lugares que coinciden con el texto, los mejores primero: los que empiezan asi, despues los que
+ * tienen una palabra que empieza asi, despues el resto; a igualdad, Capital, partidos y localidades.
+ */
 export function findPlaces(text: string): Place[] {
   const t = fold(text.trim());
-  if (!t) return PLACES;
-  return PLACES.filter((p) => fold(p.name).includes(t) || (p.parent && fold(p.parent).includes(t)));
+  if (!t) return CABA;
+  const score = (p: Place) => {
+    const n = fold(p.name);
+    if (n.startsWith(t)) return 0;
+    if (n.includes(` ${t}`)) return 1;
+    if (n.includes(t)) return 2;
+    if (p.parent && fold(p.parent).includes(t)) return 3;
+    return -1;
+  };
+  return PLACES.map((p) => ({ p, s: score(p) }))
+    .filter((x) => x.s >= 0)
+    .sort((a, b) => a.s - b.s || RANK[a.p.kind] - RANK[b.p.kind] || a.p.name.length - b.p.name.length)
+    .map((x) => x.p);
 }

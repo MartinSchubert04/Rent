@@ -5,3 +5,4 @@ deploy/data/
 coverage/
 *.png
 sniff*.json
+.env

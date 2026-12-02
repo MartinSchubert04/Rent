@@ -1,15 +1,17 @@
-<!-- El mapa (Leaflet, calles de OpenStreetMap; en los temas oscuros se invierten sus colores): un pin
+<!-- El mapa (Leaflet, calles de OpenStreetMap con los colores invertidos para el tema oscuro): un pin
      por aviso con su total corto ("850k", "1.2M"), con el borde segun el tercio de precio. Los que
      se pisarian quedan como un punto (siempre se ve el mas barato) hasta acercarse. Tocar un pin
-     elige el aviso (la lista va hasta el); elegirlo en la lista centra el mapa en su pin. -->
+     elige el aviso (la lista va hasta el); elegirlo en la lista centra el mapa en su pin.
+     "Dibujar zona": con el dedo o el mouse se rodea la zona (como en Zonaprop) y se busca ahi. -->
 <script lang="ts">
+  import { Pencil, Trash2, X } from "@lucide/svelte";
   import L from "leaflet";
   import { untrack } from "svelte";
   import { tiers } from "../../shared/describe.ts";
-  import { core, declutter, labelWidth } from "../../shared/geo.ts";
+  import { core, declutter, labelWidth, type LatLng } from "../../shared/geo.ts";
   import { short } from "../../shared/money.ts";
   import type { Priced } from "../../shared/types.ts";
-  import { select, selection, ui } from "../lib/state.svelte";
+  import { clearZone, draw, query, run, select, selection, setZone } from "../lib/state.svelte";
 
   let { list }: { list: Priced[] } = $props();
 
@@ -20,7 +22,63 @@
   let map: L.Map | null = $state(null);
   const layer = L.layerGroup();
   const markers = new Map<string, { mk: L.Marker; label: string }>();
-  let shown = "";
+  /** La busqueda que ya se encuadro (run.id). */
+  let framed = -1;
+  let zoneLayer: L.Polygon | null = null;
+  let trace: L.Polyline | null = null;
+  let path: LatLng[] = [];
+
+  /** El color de una variable del tema, para Leaflet (que necesita el color escrito). */
+  const color = (v: string) => getComputedStyle(box).getPropertyValue(v).trim();
+
+  function point(e: PointerEvent): LatLng {
+    const r = box.getBoundingClientRect();
+    const ll = map!.containerPointToLatLng(L.point(e.clientX - r.left, e.clientY - r.top));
+    return [ll.lat, ll.lng];
+  }
+
+  function down(e: PointerEvent) {
+    if (!draw.on || !map) return;
+    e.preventDefault();
+    box.setPointerCapture(e.pointerId);
+    path = [point(e)];
+    trace = L.polyline(path, { color: color("--accent"), weight: 3, interactive: false }).addTo(map);
+  }
+
+  function move(e: PointerEvent) {
+    if (!draw.on || !trace) return;
+    path.push(point(e));
+    trace.setLatLngs(path);
+  }
+
+  function up() {
+    if (!draw.on || !trace) return;
+    trace.remove();
+    trace = null;
+    setZone(path);
+  }
+
+  // Mientras se dibuja el mapa no se arrastra ni hace zoom con doble toque.
+  $effect(() => {
+    if (!map) return;
+    if (draw.on) {
+      map.dragging.disable();
+      map.doubleClickZoom.disable();
+    } else {
+      map.dragging.enable();
+      map.doubleClickZoom.enable();
+    }
+  });
+
+  // La zona dibujada, sombreada.
+  $effect(() => {
+    const zone = query.zone;
+    if (!map) return;
+    zoneLayer?.remove();
+    zoneLayer = zone
+      ? L.polygon(zone, { color: color("--accent"), weight: 2, fillColor: color("--accent"), fillOpacity: 0.06, interactive: false }).addTo(map)
+      : null;
+  });
 
   $effect(() => {
     const m = L.map(box, { zoomControl: false }).setView(CABA, 12);
@@ -79,11 +137,14 @@
       markers.set(p.id, { mk, label });
       points.push([p.lat, p.lng]);
     }
-    // Encuadrar solo si cambio que avisos hay (no al elegir uno).
-    const key = list.map((p) => p.id).join();
-    const area = core(points);
-    if (key !== shown && area) map.fitBounds(area, { padding: [40, 40], maxZoom: 16 });
-    shown = key;
+    // Encuadrar una vez por busqueda, con los primeros resultados (los que llegan despues no mueven
+    // el mapa mientras se lo mira).
+    const id = untrack(() => run.id);
+    const area = untrack(() => query.zone) ?? core(points);
+    if (id !== framed && area && points.length) {
+      map.fitBounds(area, { padding: [40, 40], maxZoom: 16 });
+      framed = id;
+    }
     tidy();
   });
 
@@ -104,21 +165,94 @@
   });
 </script>
 
-<div class="map" class:dark={ui.theme !== "paper"} bind:this={box}></div>
+<div class="wrap">
+  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <div class="map" class:drawing={draw.on} bind:this={box} onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={up}></div>
+
+  <div class="tools">
+    {#if draw.on}
+      <span class="tip">Rodeá la zona con el dedo o el mouse</span>
+      <button class="btn" onclick={() => (draw.on = false)}><X size={15} /> Cancelar</button>
+    {:else}
+      <button class="btn" onclick={() => ((draw.on = true), (draw.error = null))}><Pencil size={15} /> {query.zone ? "Redibujar zona" : "Dibujar zona"}</button>
+      {#if query.zone}
+        <button class="btn" onclick={clearZone}><Trash2 size={15} /> Borrar zona</button>
+      {/if}
+    {/if}
+  </div>
+  {#if draw.error}
+    <p class="notice warn floating">{draw.error}</p>
+  {/if}
+</div>
 
 <style>
+  .wrap {
+    position: relative;
+    width: 100%;
+    height: 100%;
+  }
+
   .map {
     width: 100%;
     height: 100%;
     background: var(--panel-2);
   }
 
+  .map.drawing {
+    cursor: crosshair;
+    touch-action: none;
+  }
+
+  .map.drawing :global(.leaflet-marker-pane) {
+    pointer-events: none;
+  }
+
+  .tools {
+    position: absolute;
+    z-index: 1000;
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    pointer-events: none;
+  }
+
+  .tools .btn {
+    pointer-events: auto;
+    min-height: 36px;
+    padding: 0 12px;
+    background: var(--panel);
+    box-shadow: var(--pop-shadow);
+  }
+
+  .tip {
+    padding: 7px 12px;
+    border-radius: 12px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-size: 12.5px;
+    font-weight: 700;
+  }
+
+  .floating {
+    position: absolute;
+    z-index: 1000;
+    left: 12px;
+    right: 12px;
+    top: 58px;
+    margin: 0;
+    max-width: 420px;
+  }
+
   .map :global(.leaflet-container) {
     font-family: var(--font);
   }
 
-  /* Las calles de OpenStreetMap son claras: en los temas oscuros se invierten (y se apagan). */
-  .map.dark :global(.leaflet-tile-pane) {
+  /* Las calles de OpenStreetMap son claras: se invierten (y se apagan) para el tema oscuro. */
+  .map :global(.leaflet-tile-pane) {
     filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9) saturate(0.6);
   }
 

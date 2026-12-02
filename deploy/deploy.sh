@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Despliegue en el server Linux (idempotente: se puede correr las veces que haga falta).
 #   1. git pull
-#   2. docker compose up -d --build
+#   2. crea deploy/.env con la clave del WAHA del server (para las alertas por WhatsApp) si falta
+#      docker compose up -d --build
 #   3. espera a que el healthcheck de "healthy"
 #   4. publica la app en la tailnet con `tailscale serve` si todavia no esta publicada
 # Uso:  ./deploy/deploy.sh   (desde cualquier carpeta)
@@ -33,6 +34,18 @@ mkdir -p data
 if [ "$(stat -c '%u:%g' data)" != "1000:1000" ]; then
   say "Dando deploy/data al uid 1000 (el usuario del contenedor)"
   as_root chown -R 1000:1000 data
+fi
+# La clave del WAHA (el que usan los otros proyectos) para mandar las alertas. Queda en deploy/.env,
+# fuera del repo; WAHA_DIR cambia de donde se lee.
+WAHA_DIR="${WAHA_DIR:-$HOME/Projects/docker-images/waha}"
+if [ ! -f .env ]; then
+  if [ -f "$WAHA_DIR/.env" ] && grep -q '^WAHA_API_KEY=' "$WAHA_DIR/.env"; then
+    say "Creando deploy/.env con la clave de WAHA (alertas por WhatsApp)"
+    grep '^WAHA_API_KEY=' "$WAHA_DIR/.env" > .env
+    chmod 600 .env
+  else
+    warn "no encontré la clave de WAHA en $WAHA_DIR/.env: las alertas no van a poder mandar WhatsApp"
+  fi
 fi
 say "Construyendo y levantando el contenedor"
 docker compose up -d --build

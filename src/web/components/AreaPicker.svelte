@@ -1,5 +1,6 @@
-<!-- Elegir barrios: se escribe parte del nombre ("pale", "nunez"), se toca uno de la lista y queda
-     como chip (hasta 6). Enter elige el primero; Escape cierra la lista. -->
+<!-- Elegir donde buscar: se escribe parte del nombre de un barrio de Capital, un partido o una
+     localidad del GBA ("pale", "nunez", "martinez"), se toca uno de la lista y queda como chip (hasta
+     8). Enter elige el primero; Escape cierra la lista. -->
 <script lang="ts">
   import { X } from "@lucide/svelte";
   import { findPlaces, place } from "../../shared/places.ts";
@@ -41,7 +42,7 @@
     {/each}
     <input
       bind:value={text}
-      placeholder={full ? "Máximo 6 barrios" : areas.length ? "Otro barrio" : "Barrio (Palermo, Caballito…)"}
+      placeholder={full ? `Máximo ${MAX_AREAS} lugares` : areas.length ? "Otro barrio o localidad" : "Barrio o localidad (Palermo, Martínez…)"}
       disabled={full}
       onfocus={() => (open = true)}
       onblur={() => setTimeout(() => (open = false), 150)}
@@ -57,7 +58,7 @@
         <li>
           <button type="button" onmousedown={(e) => e.preventDefault()} onclick={() => add(p.id)}>
             {p.name}
-            {#if p.parent}<span class="dim">{p.parent}</span>{/if}
+            <span class="dim">{p.parent ?? (p.kind === "partido" ? "partido" : "Capital")}</span>
           </button>
         </li>
       {/each}
