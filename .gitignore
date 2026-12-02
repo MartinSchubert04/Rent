@@ -1,0 +1,7 @@
+node_modules/
+dist/
+data/
+deploy/data/
+coverage/
+*.png
+sniff*.json

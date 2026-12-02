@@ -1,0 +1,3 @@
+# Fin de linea LF en el repo (el server es Linux; el script de deploy no corre con CRLF).
+* text=auto eol=lf
+*.png binary

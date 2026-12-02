@@ -1,0 +1,30 @@
+# Rent en el server: un contenedor con la app (API + interfaz) y su Chromium. Publica solo
+# 127.0.0.1:7720; afuera se ve por la tailnet con `tailscale serve` (deploy.sh). Ver deploy/README.md.
+name: rent
+
+services:
+  rent:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    image: rent:latest
+    container_name: rent
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:7720:7720"
+    volumes:
+      - ./data:/data
+    # Chromium usa memoria compartida para las pestañas.
+    shm_size: 256m
+    mem_limit: 1536m
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:7720/api/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

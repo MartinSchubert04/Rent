@@ -1,0 +1,449 @@
+{
+ "paging": {
+  "total": 3523,
+  "offset": 0,
+  "limit": 30,
+  "totalPages": 118,
+  "currentPage": 1,
+  "showFrom": 1,
+  "showUntil": 5,
+  "pages": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "firstPage": true,
+  "lastPage": false,
+  "total5A": 0
+ },
+ "listPostings": [
+  {
+   "postingId": "60765364",
+   "title": "Joy Palermo | Terraza Privada Parrilla Pileta Gym",
+   "url": "/propiedades/clasificado/alclappa-joy-palermo-terraza-privada-parrilla-pileta-gym-60765364.html",
+   "generatedTitle": "Departamento · 32m² · 1 Ambiente",
+   "priceOperationTypes": [
+    {
+     "lowPricePercentage": null,
+     "operationType": {
+      "name": "Alquiler",
+      "operationTypeId": "2"
+     },
+     "prices": [
+      {
+       "currencyId": "2",
+       "amount": 60,
+       "formattedAmount": "60",
+       "currency": "USD"
+      }
+     ]
+    }
+   ],
+   "expenses": {
+    "currencyId": null,
+    "amount": 0,
+    "formattedAmount": null,
+    "currency": "$"
+   },
+   "postingLocation": {
+    "address": {
+     "name": "José A. Cabrera 3553",
+     "visibility": "EXACT"
+    },
+    "location": {
+     "name": "Palermo Viejo",
+     "label": "ZONA"
+    },
+    "postingGeolocation": {
+     "geolocation": {
+      "latitude": -34.59660540661758,
+      "longitude": -58.41625982698365
+     }
+    }
+   },
+   "mainFeatures": {
+    "1000019": {
+     "featureId": "1000019",
+     "label": "Disposición",
+     "measure": null,
+     "value": "Contrafrente",
+     "icon": null,
+     "featureCategoryId": "4",
+     "minValue": null,
+     "maxValue": null
+    },
+    "1000027": {
+     "featureId": "1000027",
+     "label": "Luminoso",
+     "measure": null,
+     "value": "Muy luminoso",
+     "icon": null,
+     "featureCategoryId": "4",
+     "minValue": null,
+     "maxValue": null
+    },
+    "1000029": {
+     "featureId": "1000029",
+     "label": "Orientación",
+     "measure": null,
+     "value": "NO",
+     "icon": null,
+     "featureCategoryId": "4",
+     "minValue": null,
+     "maxValue": null
+    },
+    "CFT100": {
+     "featureId": "CFT100",
+     "label": "Superficie total",
+     "measure": "m²",
+     "value": "60",
+     "icon": null,
+     "featureCategoryId": "CFC2",
+     "minValue": null,
+     "maxValue": null
+    },
+    "CFT101": {
+     "featureId": "CFT101",
+     "label": "Superficie cubierta",
+     "measure": "m²",
+     "value": "32",
+     "icon": null,
+     "featureCategoryId": "CFC2",
+     "minValue": null,
+     "maxValue": null
+    },
+    "CFT1": {
+     "featureId": "CFT1",
+     "label": "Ambiente",
+     "measure": null,
+     "value": "1",
+     "icon": null,
+     "featureCategoryId": "CFC1",
+     "minValue": null,
+     "maxValue": null
+    },
+    "CFT3": {
+     "featureId": "CFT3",
+     "label": "Baño",
+     "measure": null,
+     "value": "1",
+     "icon": null,
+     "featureCategoryId": "CFC1",
+     "minValue": null,
+     "maxValue": null
+    }
+   },
+   "visiblePictures": {
+    "pictures": [
+     {
+      "multimediaTypeId": "2",
+      "order": 1,
+      "height": null,
+      "width": null,
+      "url730x532": "https://imgar.zonapropcdn.com/avisos/1/00/60/76/53/64/720x532/2093833724.jpg?isFirstImage=true",
+      "url360x266": "https://imgar.zonapropcdn.com/avisos/1/00/60/76/53/64/360x266/2093833724.jpg?isFirstImage=true",
+      "url130x70": null,
+      "title": "Departamento de 1 ambiente, Palermo · Joy Palermo | Terraza Privada Parrilla Pileta Gym"
+     },
+     {
+      "multimediaTypeId": "2",
+      "order": 2,
+      "height": null,
+      "width": null,
+      "url730x532": "https://imgar.zonapropcdn.com/avisos/1/00/60/76/53/64/720x532/2093833729.jpg",
+      "url360x266": "https://imgar.zonapropcdn.com/avisos/1/00/60/76/53/64/360x266/2093833729.jpg",
+      "url130x70": null,
+      "title": "Departamento en Alquiler de 1 ambiente Palermo Viejo"
+     }
+    ]
+   },
+   "postingType": "PROPERTY"
+  },
+  {
+   "postingId": "60368818",
+   "title": "Monoambiente en Palermo por Día!",
+   "url": "/propiedades/clasificado/alclappa-monoambiente-en-palermo-por-dia!-60368818.html",
+   "generatedTitle": "Departamento · 38m² · 1 Ambiente",
+   "priceOperationTypes": [
+    {
+     "lowPricePercentage": null,
+     "operationType": {
+      "name": "Alquiler",
+      "operationTypeId": "2"
+     },
+     "prices": [
+      {
+       "currencyId": "1",
+       "amount": 75000,
+       "formattedAmount": "75.000",
+       "currency": "$"
+      }
+     ]
+    }
+   ],
+   "expenses": {
+    "currencyId": null,
+    "amount": 0,
+    "formattedAmount": null,
+    "currency": "$"
+   },
+   "postingLocation": {
+    "address": {
+     "name": "Bulnes ",
+     "visibility": "EXACT"
+    },
+    "location": {
+     "name": "Palermo Viejo",
+     "label": "ZONA"
+    },
+    "postingGeolocation": null
+   },
+   "mainFeatures": {
+    "1000019": {
+     "featureId": "1000019",
+     "label": "Disposición",
+     "measure": null,
+     "value": "Contrafrente",
+     "icon": null,
+     "featureCategoryId": "4",
+     "minValue": null,
+     "maxValue": null
+    },
+    "1000027": {
+     "featureId": "1000027",
+     "label": "Luminoso",
+     "measure": null,
+     "value": "Muy luminoso",
+     "icon": null,
+     "featureCategoryId": "4",
+     "minValue": null,
+     "maxValue": null
+    },
+    "1000029": {
+     "featureId": "1000029",
+     "label": "Orientación",
+     "measure": null,
+     "value": "N",
+     "icon": null,
+     "featureCategoryId": "4",
+     "minValue": null,
+     "maxValue": null
+    },
+    "CFT100": {
+     "featureId": "CFT100",
+     "label": "Superficie total",
+     "measure": "m²",
+     "value": "43",
+     "icon": null,
+     "featureCategoryId": "CFC2",
+     "minValue": null,
+     "maxValue": null
+    },
+    "CFT101": {
+     "featureId": "CFT101",
+     "label": "Superficie cubierta",
+     "measure": "m²",
+     "value": "38",
+     "icon": null,
+     "featureCategoryId": "CFC2",
+     "minValue": null,
+     "maxValue": null
+    },
+    "CFT1": {
+     "featureId": "CFT1",
+     "label": "Ambiente",
+     "measure": null,
+     "value": "1",
+     "icon": null,
+     "featureCategoryId": "CFC1",
+     "minValue": null,
+     "maxValue": null
+    },
+    "CFT3": {
+     "featureId": "CFT3",
+     "label": "Baño",
+     "measure": null,
+     "value": "1",
+     "icon": null,
+     "featureCategoryId": "CFC1",
+     "minValue": null,
+     "maxValue": null
+    },
+    "CFT5": {
+     "featureId": "CFT5",
+     "label": "Antigüedad",
+     "measure": null,
+     "value": "9",
+     "icon": null,
+     "featureCategoryId": "CFC1",
+     "minValue": null,
+     "maxValue": null
+    }
+   },
+   "visiblePictures": {
+    "pictures": [
+     {
+      "multimediaTypeId": "2",
+      "order": 1,
+      "height": null,
+      "width": null,
+      "url730x532": "https://imgar.zonapropcdn.com/avisos/1/00/60/36/88/18/720x532/2083742698.jpg?isFirstImage=true",
+      "url360x266": "https://imgar.zonapropcdn.com/avisos/1/00/60/36/88/18/360x266/2083742698.jpg?isFirstImage=true",
+      "url130x70": null,
+      "title": "Departamento de 1 ambiente, Palermo · Monoambiente en Palermo por Día!"
+     },
+     {
+      "multimediaTypeId": "2",
+      "order": 2,
+      "height": null,
+      "width": null,
+      "url730x532": "https://imgar.zonapropcdn.com/avisos/1/00/60/36/88/18/720x532/2083742699.jpg",
+      "url360x266": "https://imgar.zonapropcdn.com/avisos/1/00/60/36/88/18/360x266/2083742699.jpg",
+      "url130x70": null,
+      "title": "Departamento en Alquiler de 1 ambiente Palermo Viejo"
+     }
+    ]
+   },
+   "postingType": "PROPERTY"
+  },
+  {
+   "postingId": "60783996",
+   "title": "Exclusivo Monoambiente Amoblado a Estrenar con Gran Patio Privado - Palermo",
+   "url": "/propiedades/clasificado/alclappa-exclusivo-monoambiente-amoblado-a-estrenar-con-gran-60783996.html",
+   "generatedTitle": "Departamento · 37m² · 1 Ambiente",
+   "priceOperationTypes": [
+    {
+     "lowPricePercentage": null,
+     "operationType": {
+      "name": "Alquiler",
+      "operationTypeId": "2"
+     },
+     "prices": [
+      {
+       "currencyId": "2",
+       "amount": 70,
+       "formattedAmount": "70",
+       "currency": "USD"
+      }
+     ]
+    }
+   ],
+   "expenses": null,
+   "postingLocation": {
+    "address": {
+     "name": "José A. Cabrera 3553",
+     "visibility": "EXACT"
+    },
+    "location": {
+     "name": "Palermo Viejo",
+     "label": "ZONA"
+    },
+    "postingGeolocation": {
+     "geolocation": {
+      "latitude": -34.5964641,
+      "longitude": -58.41632419999999
+     }
+    }
+   },
+   "mainFeatures": {
+    "1000019": {
+     "featureId": "1000019",
+     "label": "Disposición",
+     "measure": null,
+     "value": "Contrafrente",
+     "icon": null,
+     "featureCategoryId": "4",
+     "minValue": null,
+     "maxValue": null
+    },
+    "1000027": {
+     "featureId": "1000027",
+     "label": "Luminoso",
+     "measure": null,
+     "value": "Muy luminoso",
+     "icon": null,
+     "featureCategoryId": "4",
+     "minValue": null,
+     "maxValue": null
+    },
+    "1000029": {
+     "featureId": "1000029",
+     "label": "Orientación",
+     "measure": null,
+     "value": "N",
+     "icon": null,
+     "featureCategoryId": "4",
+     "minValue": null,
+     "maxValue": null
+    },
+    "CFT100": {
+     "featureId": "CFT100",
+     "label": "Superficie total",
+     "measure": "m²",
+     "value": "64",
+     "icon": null,
+     "featureCategoryId": "CFC2",
+     "minValue": null,
+     "maxValue": null
+    },
+    "CFT101": {
+     "featureId": "CFT101",
+     "label": "Superficie cubierta",
+     "measure": "m²",
+     "value": "37",
+     "icon": null,
+     "featureCategoryId": "CFC2",
+     "minValue": null,
+     "maxValue": null
+    },
+    "CFT1": {
+     "featureId": "CFT1",
+     "label": "Ambiente",
+     "measure": null,
+     "value": "1",
+     "icon": null,
+     "featureCategoryId": "CFC1",
+     "minValue": null,
+     "maxValue": null
+    },
+    "CFT3": {
+     "featureId": "CFT3",
+     "label": "Baño",
+     "measure": null,
+     "value": "1",
+     "icon": null,
+     "featureCategoryId": "CFC1",
+     "minValue": null,
+     "maxValue": null
+    }
+   },
+   "visiblePictures": {
+    "pictures": [
+     {
+      "multimediaTypeId": "2",
+      "order": 1,
+      "height": null,
+      "width": null,
+      "url730x532": "https://imgar.zonapropcdn.com/avisos/1/00/60/78/39/96/720x532/2094299799.jpg?isFirstImage=true",
+      "url360x266": "https://imgar.zonapropcdn.com/avisos/1/00/60/78/39/96/360x266/2094299799.jpg?isFirstImage=true",
+      "url130x70": null,
+      "title": "Departamento de 1 ambiente, Palermo · Exclusivo Monoambiente Amoblado a Estrenar con Gran Patio Privado - Palermo"
+     },
+     {
+      "multimediaTypeId": "2",
+      "order": 2,
+      "height": null,
+      "width": null,
+      "url730x532": "https://imgar.zonapropcdn.com/avisos/1/00/60/78/39/96/720x532/2094299796.jpg",
+      "url360x266": "https://imgar.zonapropcdn.com/avisos/1/00/60/78/39/96/360x266/2094299796.jpg",
+      "url130x70": null,
+      "title": "Departamento en Alquiler de 1 ambiente Palermo Viejo"
+     }
+    ]
+   },
+   "postingType": "PROPERTY"
+  }
+ ]
+}

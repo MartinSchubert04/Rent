@@ -1,0 +1,115 @@
+// Los adaptadores de cada sitio contra respuestas reales recortadas (fixtures/), sin red: si un
+// sitio cambia su formato, estos tests dicen cual y que campo.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { parseDolarApi } from "../fx.ts";
+import { listUrl, parseCards, parseCoords, roomsPath, type RawCard } from "./argenprop.ts";
+import { jsonAt } from "./json.ts";
+import { parseItem, parseSearch, roomsSegment, searchUrl } from "./mercadolibre.ts";
+import { body, locationField, parsePostings, pickLocation } from "./zonaprop.ts";
+
+const fixture = (name: string) => readFileSync(join(import.meta.dirname, "fixtures", name), "utf8");
+
+describe("jsonAt", () => {
+  it("corta el JSON balanceado, respetando strings con llaves y comillas escapadas", () => {
+    const text = 'x = {"a":"}{\\"","b":[1,{"c":2}]}; resto';
+    expect(jsonAt(text, 4)).toEqual({ a: '}{"', b: [1, { c: 2 }] });
+  });
+});
+
+describe("MercadoLibre", () => {
+  it("lee la pagina de busqueda: precio, moneda, ambientes, m², coordenadas y foto", () => {
+    const list = parseSearch(fixture("ml-search.html"), "Palermo");
+    expect(list).toHaveLength(3);
+    const [a, , usd] = list;
+    expect(a).toMatchObject({
+      id: "mercadolibre:MLA4253951266",
+      site: "mercadolibre",
+      rent: { amount: 1_300_000, currency: "ARS" },
+      rooms: 2,
+      m2: 40,
+      area: "Palermo",
+      expenses: null,
+    });
+    expect(a.lat).toBeCloseTo(-34.5885, 3);
+    expect(a.url).toMatch(/^https:\/\/departamento\.mercadolibre\.com\.ar\/MLA-4253951266/);
+    expect(a.photos[0]).toMatch(/^https:\/\/http2\.mlstatic\.com\/D_NQ_NP_.+-O\.webp$/);
+    expect(usd.rent).toEqual({ amount: 850, currency: "USD" });
+  });
+
+  it("lee las expensas y la direccion del aviso", () => {
+    expect(parseItem(fixture("ml-item.html"))).toEqual({
+      expenses: { amount: 330_000, currency: "ARS" },
+      address: "Juncal Al 4500, Palermo",
+    });
+  });
+
+  it("arma la URL de busqueda con los ambientes", () => {
+    expect(roomsSegment(null)).toBe("");
+    expect(roomsSegment({ min: 1, max: 1 })).toBe("1-ambiente/");
+    expect(roomsSegment({ min: 3, max: null })).toBe("mas-de-3-ambientes/");
+    expect(searchUrl("palermo", { min: 2, max: 3 })).toBe(
+      "https://inmuebles.mercadolibre.com.ar/departamentos/alquiler/2-a-3-ambientes/capital-federal/palermo/_OrderId_PRICE_DisplayType_M",
+    );
+  });
+});
+
+describe("Zonaprop", () => {
+  it("lee los avisos: moneda, expensas en 0 como no informadas, temporarios, sin ubicacion", () => {
+    const list = parsePostings(JSON.parse(fixture("zonaprop-postings.json")), "Palermo");
+    expect(list).toHaveLength(3);
+    const [usd, temp] = list;
+    expect(usd).toMatchObject({ id: "zonaprop:60765364", rent: { amount: 60, currency: "USD" }, expenses: null, rooms: 1, m2: 32, area: "Palermo Viejo" });
+    expect(usd.lat).toBeCloseTo(-34.5966, 3);
+    expect(usd.photos.length).toBeGreaterThan(0);
+    expect(temp).toMatchObject({ temporary: true, lat: null, lng: null, rent: { amount: 75_000, currency: "ARS" } });
+  });
+
+  it("elige la ubicacion por nombre y la pone en el campo que corresponde", () => {
+    const list = [
+      { id: "V1-D-1", name: "Palermo Soho" },
+      { id: "V1-C-4", name: "Palermo" },
+    ];
+    expect(pickLocation(list as never, "palermo")?.id).toBe("V1-C-4");
+    expect(locationField("V1-C-4")).toEqual({ city: "4", zone: null });
+    expect(locationField("V1-D-1003693")).toEqual({ city: null, zone: "1003693" });
+    expect(body("V1-C-4", { min: 2, max: 2 }, 3)).toMatchObject({ pagina: 3, tipoDeOperacion: "2", city: "4" });
+  });
+});
+
+describe("Argenprop", () => {
+  it("lee las tarjetas del listado: precio, expensas, monoambiente, direccion y barrio", () => {
+    const list = parseCards(JSON.parse(fixture("argenprop-cards.json")) as RawCard[], "Palermo");
+    expect(list).toHaveLength(3);
+    expect(list[0]).toMatchObject({
+      id: "argenprop:20681950",
+      rent: { amount: 450_000, currency: "ARS" },
+      expenses: { amount: 160_000, currency: "ARS" },
+      rooms: 1,
+      m2: 35,
+      address: "Avenida Santa Fe 3300",
+      area: "Palermo",
+    });
+    expect(list[0].url).toMatch(/^https:\/\/www\.argenprop\.com\//);
+    expect(list[2].photos).toHaveLength(1);
+  });
+
+  it("lee las coordenadas de la ficha (con coma decimal)", () => {
+    expect(parseCoords(fixture("argenprop-ficha.html"))).toEqual({ lat: -34.58401, lng: -58.42083 });
+    expect(parseCoords("<div></div>")).toBeNull();
+  });
+
+  it("arma la URL del listado (un solo valor de ambientes)", () => {
+    expect(roomsPath({ min: 1, max: 1 })).toBe("monoambiente/");
+    expect(roomsPath({ min: 2, max: 3 })).toBe("");
+    expect(listUrl("palermo", { min: 2, max: 2 }, 2)).toBe("/departamentos/alquiler/palermo/2-ambientes/orden-menorprecio?pagina-2");
+  });
+});
+
+describe("dolarapi", () => {
+  it("toma el precio de venta", () => {
+    expect(parseDolarApi('{"compra":1600,"venta":1654.4,"casa":"bolsa"}')).toBe(1654.4);
+    expect(parseDolarApi("{}")).toBeNull();
+  });
+});

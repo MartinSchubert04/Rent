@@ -1,0 +1,247 @@
+<!-- La pantalla: a la izquierda la busqueda y la lista (del total mas barato al mas caro), a la
+     derecha el mapa con un pin por aviso. En el telefono el mapa va arriba y la lista abajo.
+     Tocar un aviso lo marca en el mapa; tocar un pin lleva la lista hasta ese aviso. -->
+<script lang="ts">
+  import { onMount } from "svelte";
+  import { ago } from "../shared/describe.ts";
+  import { applyFilters } from "../shared/filters.ts";
+  import { pesos } from "../shared/money.ts";
+  import { problem, SITE_NAME } from "../shared/query.ts";
+  import ListingRow from "./components/ListingRow.svelte";
+  import MapView from "./components/MapView.svelte";
+  import SearchForm from "./components/SearchForm.svelte";
+  import { applyTheme, query, run, search, select, selection, THEMES, ui, type ThemeId } from "./lib/state.svelte";
+
+  const list = $derived(run.result ? applyFilters(run.result.listings, query) : []);
+  const hidden = $derived(run.result ? run.result.listings.length - list.length : 0);
+  const unmapped = $derived(list.filter((p) => p.lat == null).length);
+  const errors = $derived(run.result?.sites.filter((s) => s.error) ?? []);
+
+  let panel: HTMLElement;
+
+  // Un pin tocado en el mapa: la lista va hasta su aviso.
+  $effect(() => {
+    if (!selection.id || selection.from !== "map") return;
+    const row = panel.querySelector<HTMLElement>(`[data-id="${CSS.escape(selection.id)}"]`);
+    row?.scrollIntoView({ behavior: "smooth", block: "center" });
+  });
+
+  // Si la pagina se abre con una busqueda en la URL, se corre (el servidor la tiene guardada un rato).
+  onMount(() => {
+    if (location.hash && !problem(query)) search();
+  });
+</script>
+
+<div class="app">
+  <aside class="panel" bind:this={panel}>
+    <header class="top">
+      <h1>Rent <span class="dim">alquileres al menor total</span></h1>
+      <select class="theme" aria-label="Tema" value={ui.theme} onchange={(e) => applyTheme(e.currentTarget.value as ThemeId)}>
+        {#each THEMES as t (t.id)}<option value={t.id}>{t.label}</option>{/each}
+      </select>
+    </header>
+
+    <SearchForm />
+
+    {#if run.busy}
+      <section class="progress" aria-live="polite">
+        {#each query.sites as s (s)}
+          {@const p = run.progress[s]}
+          <div class="site">
+            <span>{SITE_NAME[s]}</span>
+            <span class="dim">{p ? `${p.area} · ${p.done}/${p.total}` : "esperando…"}</span>
+            <div class="bar"><div style:width="{p ? (p.done / p.total) * 100 : 4}%"></div></div>
+          </div>
+        {/each}
+        <p class="dim small">Leo cada sitio como una persona, de a una página: puede tardar un minuto.</p>
+      </section>
+    {/if}
+
+    {#if run.error}
+      <p class="notice bad">{run.error}</p>
+    {/if}
+
+    {#if run.result}
+      {@const r = run.result}
+      <section class="summary">
+        <div>
+          <strong>{list.length} {list.length === 1 ? "departamento" : "departamentos"}</strong>
+          {#if list.length}<span class="muted"> · desde {pesos(list[0].total)}</span>{/if}
+        </div>
+        <div class="dim small">
+          Total = alquiler + expensas + otros cargos. Dólar {r.usd.source.replace("dólar ", "")} a {pesos(r.usd.rate)} · buscado {ago(r.at)}
+        </div>
+        <div class="counts">
+          {#each r.sites as s (s.site)}
+            <span class="pill" class:ok={!s.error && s.count > 0} class:warn={!!s.error}>{SITE_NAME[s.site]} {s.error ? "✕" : s.count}</span>
+          {/each}
+        </div>
+        {#each errors as s (s.site)}
+          <p class="notice warn">{s.error}</p>
+        {/each}
+        {#if hidden > 0}
+          <p class="dim small">{hidden} {hidden === 1 ? "aviso queda afuera" : "avisos quedan afuera"} por los filtros.</p>
+        {/if}
+        {#if unmapped > 0}
+          <p class="dim small">{unmapped} sin ubicación exacta: están en la lista pero no en el mapa.</p>
+        {/if}
+      </section>
+
+      <section class="list">
+        {#each list as p, i (p.id)}
+          <ListingRow {p} usd={r.usd.rate} rank={i} selected={selection.id === p.id} onpick={() => select(p.id, "list")} />
+        {:else}
+          <p class="empty">Ningún aviso cumple los filtros. Probá subir el total máximo o sacar algún filtro.</p>
+        {/each}
+      </section>
+    {:else if !run.busy}
+      <section class="empty">
+        <p>Elegí uno o más barrios y tocá <strong>Buscar</strong>.</p>
+        <p class="dim">
+          Rent busca en MercadoLibre, Zonaprop y Argenprop, junta el mismo departamento publicado en varios sitios y los ordena por lo
+          que pagás por mes: alquiler + expensas.
+        </p>
+      </section>
+    {/if}
+  </aside>
+
+  <main class="mapbox">
+    <MapView {list} />
+  </main>
+</div>
+
+<style>
+  .app {
+    display: grid;
+    grid-template-columns: minmax(380px, 480px) 1fr;
+    height: 100dvh;
+  }
+
+  .panel {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px;
+    overflow-y: auto;
+    border-right: 1px solid var(--line);
+    background: var(--bg);
+  }
+
+  .top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 18px;
+  }
+
+  h1 .dim {
+    font-size: 12px;
+    font-weight: 400;
+  }
+
+  .theme {
+    min-height: 32px;
+    padding: 0 8px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--panel);
+    color: var(--text-2);
+    font-size: 12px;
+  }
+
+  .progress {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .site {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 2px 10px;
+    font-size: 12.5px;
+  }
+
+  .site .dim {
+    text-align: right;
+  }
+
+  .bar {
+    grid-column: 1 / -1;
+    height: 5px;
+    border-radius: 999px;
+    background: var(--panel-2);
+    overflow: hidden;
+  }
+
+  .bar div {
+    height: 100%;
+    background: var(--accent);
+    transition: width 0.3s;
+  }
+
+  .small {
+    margin: 0;
+    font-size: 12px;
+  }
+
+  .summary {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .summary .notice {
+    margin: 0;
+  }
+
+  .counts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-bottom: 24px;
+  }
+
+  .empty {
+    color: var(--text-2);
+    line-height: 1.6;
+  }
+
+  .empty p {
+    margin: 0 0 8px;
+  }
+
+  .mapbox {
+    position: relative;
+    min-width: 0;
+  }
+
+  @media (max-width: 820px) {
+    .app {
+      grid-template-columns: 1fr;
+      grid-template-rows: 40dvh 1fr;
+    }
+
+    .mapbox {
+      grid-row: 1;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .panel {
+      grid-row: 2;
+      border-right: 0;
+      padding: 14px 12px;
+    }
+  }
+</style>

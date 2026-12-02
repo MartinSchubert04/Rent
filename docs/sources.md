@@ -1,0 +1,64 @@
+# Sources
+
+Every site is read the way a person would: one page load to get its session, then the site's own
+API (or its HTML) from there, one request at a time per site (`serial`), with a pause between them.
+No accounts, no keys, no captcha solvers, no fingerprint tricks. If a site asks for a human check,
+the search says so for that site and shows the others.
+
+Each adapter lives in `src/server/sites/<site>.ts` with a pure parser tested against a real
+trimmed response in `src/server/sites/fixtures/`.
+
+| Site | How | What it gives | What it lacks |
+|---|---|---|---|
+| MercadoLibre | Plain HTTP (no challenge) | Search page in map view: price, rooms, m², coordinates, photos. Each listing page: expensas and address (cached 14 days) | Expensas only from the listing page: the first 60 results per barrio get it |
+| Zonaprop | Headless Chrome (Cloudflare) | `POST /rplis-api/postings` from inside its page: price, expensas, coordinates, features, photos, sorted by price | Some listings without coordinates |
+| Argenprop | Headless Chrome (AWS WAF) | The listing HTML (`orden-menorprecio`) fetched from inside its page and parsed with DOMParser; coordinates from each listing page (cached 14 days) | Only one exact room count per URL (a range asks for all and filters after) |
+
+## MercadoLibre
+
+- Search URL: `https://inmuebles.mercadolibre.com.ar/departamentos/alquiler/<rooms>capital-federal/<barrio>/_OrderId_PRICE_DisplayType_M`
+  where `<rooms>` is `1-ambiente/`, `2-ambientes/`, `2-a-3-ambientes/` or `mas-de-3-ambientes/`.
+- The results are JSON in the page: `"results":[{"id":"POLYCARD",...}]`, read with `jsonAt`
+  (balanced JSON extraction). Coordinates are in `polycard.metadata.latitude/longitude`; some are
+  approximate (a few land in the wrong barrio, which is why the map frames the 5–95 percentile).
+- Listing page: `{"id":"Expensas","text":"330.000 ARS"}` and the `LOCATION_RE` block for the address.
+- Barrio ids in `src/shared/places.ts` are MercadoLibre's slugs.
+
+## Zonaprop
+
+- Home page `https://www.zonaprop.com.ar/departamentos-alquiler.html` passes Cloudflare's automatic
+  check in a few seconds in a plain headless Chrome.
+- Barrio → location id with its autocomplete (cached 60 days); `V1-C-*` (barrio) goes in `city`,
+  `V1-D-*` (zone, like Palermo Soho) in `zone`.
+- `POST /rplis-api/postings` with the body from `body()`, `sort: "low_price"`, 30 per page, three
+  pages per barrio.
+- `expenses.amount` 0 means not published. Temporary rentals are detected by their text.
+
+## Argenprop
+
+- `https://www.argenprop.com/departamentos/alquiler/<slug>/<rooms>orden-menorprecio[?pagina-N]`,
+  rooms `monoambiente/` or `N-ambientes/`. The slug mostly matches MercadoLibre's; exceptions are
+  in `places.ts` (`boca`, `pompeya`, `villa-general-mitre`; Santa Rita has none).
+- Cards: `.listing__item`, price from `[data-moneda][data-precio]`, expensas from
+  `.card__expenses`, features from `.card__main-features`. The first photo is in `src`, the rest in
+  `data-src`.
+- Coordinates: `data-latitude` / `data-longitude` (comma decimal) in each listing page.
+
+## The headless Chrome
+
+`src/server/browser.ts` launches Chrome as a plain process and talks the minimum of the DevTools
+protocol (navigate, evaluate). Two things matter, both found the hard way:
+
+- **Fixed debugging port.** With `--remote-debugging-port=0` Chrome marks itself as automated
+  (`navigator.webdriver = true`) and both sites answer with a captcha. A free port is picked first
+  and passed explicitly.
+- **No puppeteer.** Launched or even attached by puppeteer, both sites blocked it.
+
+The page is reloaded every 30 minutes; the browser closes after 10 minutes idle.
+
+## When a site changes
+
+1. Its test in `src/server/sites/sites.test.ts` fails, or the search shows that site with an error.
+2. Look at what its page requests now: open it in Chrome with DevTools, or use a CDP script
+   against a headless Chrome on a fixed port.
+3. Update the adapter and replace the fixture with a new trimmed real response.
