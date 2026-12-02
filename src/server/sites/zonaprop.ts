@@ -5,6 +5,7 @@
 // coordenadas, ambientes, m² y fotos: no hace falta abrir cada uno.
 import { DAY, cached } from "../cache.ts";
 import { onSite } from "../browser.ts";
+import { Unknown } from "../net.ts";
 import { fold, place } from "../../shared/places.ts";
 import { isTemporary } from "../../shared/filters.ts";
 import type { Listing, Money } from "../../shared/types.ts";
@@ -57,11 +58,12 @@ export function locationField(id: string): { city: string | null; zone: string |
   return { city: n ?? null, zone: null };
 }
 
-export function body(locationId: string, rooms: { min: number; max: number | null } | null, page: number) {
+/** El pedido de una pagina; con `garage`, solo los que tienen cochera. */
+export function body(locationId: string, rooms: { min: number; max: number | null } | null, page: number, garage = false) {
   return {
     q: null, direccion: null, moneda: "", preciomin: null, preciomax: null, services: "", general: "", searchbykeyword: "", amenidades: "",
     caracteristicasprop: null, comodidades: "", disposicion: null, roomType: "", outside: "", areaPrivativa: "", areaComun: "", multipleRets: "",
-    tipoDePropiedad: "2", subtipoDePropiedad: null, tipoDeOperacion: "2", garages: null, antiguedad: null, expensasminimo: null, expensasmaximo: null,
+    tipoDePropiedad: "2", subtipoDePropiedad: null, tipoDeOperacion: "2", garages: garage ? "1" : null, antiguedad: null, expensasminimo: null, expensasmaximo: null,
     withoutguarantor: null, habitacionesminimo: 0, habitacionesmaximo: 0, ambientesminimo: rooms?.min ?? 0, ambientesmaximo: rooms ? (rooms.max ?? 0) : 0,
     banos: null, superficieCubierta: 1, idunidaddemedida: 1, metroscuadradomin: null, metroscuadradomax: null, tipoAnunciante: "ALL",
     grupoTipoDeMultimedia: "", publicacion: null, sort: "low_price", etapaDeDesarrollo: "", auctions: null, polygonApplied: null, idInmobiliaria: null,
@@ -127,10 +129,10 @@ async function locationId(area: string): Promise<string | null> {
 }
 
 /** Los avisos mas baratos de un barrio (hasta 3 paginas de 30). */
-export async function zonaprop(area: string, rooms: { min: number; max: number | null } | null): Promise<Listing[]> {
+export async function zonaprop(area: string, rooms: { min: number; max: number | null } | null, garage = false): Promise<Listing[]> {
   const name = place(area)?.name ?? area;
   const id = await locationId(area);
-  if (!id) throw new Error(`Zonaprop no conoce ${name}`);
+  if (!id) throw new Unknown(name);
   return onSite("zonaprop", HOME, async (tab) => {
     const out: Listing[] = [];
     for (let n = 1; n <= PAGES; n++) {
@@ -138,7 +140,7 @@ export async function zonaprop(area: string, rooms: { min: number; max: number |
         const r = await fetch("/rplis-api/postings", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) });
         if (!r.ok) throw new Error(`Zonaprop respondió ${r.status}`);
         return r.json();
-      }, body(id, rooms, n));
+      }, body(id, rooms, n, garage));
       const got = parsePostings(json as { listPostings?: ZPosting[] }, name);
       out.push(...got);
       if (got.length < 30) break;

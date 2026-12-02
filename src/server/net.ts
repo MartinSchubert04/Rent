@@ -14,6 +14,9 @@ export async function getText(url: string, timeoutMs = 20_000): Promise<string> 
   return r.text();
 }
 
+/** El sitio no tiene ese lugar (el mensaje es su nombre): no es un error, se cuenta aparte. */
+export class Unknown extends Error {}
+
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Una cola por sitio: las tareas corren de a una, con `gap` ms entre una y otra. */

@@ -6,6 +6,7 @@
 import { MINUTE, get, set } from "./cache.ts";
 import { Blocked } from "./browser.ts";
 import { usd } from "./fx.ts";
+import { Unknown } from "./net.ts";
 import { argenprop } from "./sites/argenprop.ts";
 import { mercadolibre } from "./sites/mercadolibre.ts";
 import { zonaprop } from "./sites/zonaprop.ts";
@@ -16,7 +17,7 @@ import { SITE_NAME, searchParams } from "../shared/query.ts";
 import type { Listing, Query, SearchResult, SiteId, SiteReport } from "../shared/types.ts";
 import type { Usd } from "./fx.ts";
 
-type Adapter = (area: string, rooms: { min: number; max: number | null } | null) => Promise<Listing[]>;
+type Adapter = (area: string, rooms: { min: number; max: number | null } | null, garage: boolean) => Promise<Listing[]>;
 
 export const ADAPTERS: Record<SiteId, Adapter> = { mercadolibre, zonaprop, argenprop };
 
@@ -50,16 +51,19 @@ async function runSite(run: Run, q: Query, onProgress: (p: Progress) => void, on
   const { site } = run.report;
   const t0 = Date.now();
   const errors: string[] = [];
+  const missing: string[] = [];
   const rooms = roomRange(q.rooms);
   for (const [i, area] of q.areas.entries()) {
     onProgress({ site, area: place(area)?.name ?? area, done: i, total: q.areas.length });
     try {
-      run.listings.push(...(await ADAPTERS[site](area, rooms)));
+      run.listings.push(...(await ADAPTERS[site](area, rooms, q.garage)));
     } catch (e) {
-      errors.push(explain(site, e));
+      if (e instanceof Unknown) missing.push(e.message);
+      else errors.push(explain(site, e));
       if (e instanceof Blocked) break;
     } finally {
-      run.report = { ...run.report, count: run.listings.length, error: errors.length ? [...new Set(errors)].join(" · ") : null, ms: Date.now() - t0 };
+      const error = errors.length ? [...new Set(errors)].join(" · ") : null;
+      run.report = { ...run.report, count: run.listings.length, error, missing: [...missing], ms: Date.now() - t0 };
     }
     if (i < q.areas.length - 1) onPart();
   }
@@ -83,13 +87,13 @@ function assemble(q: Query, runs: Run[], dollar: Usd): SearchResult {
 export async function search(q: Query, onProgress: (p: Progress) => void = () => {}, onPart: (r: SearchResult) => void = () => {}): Promise<SearchResult> {
   const key = `search:${searchParams(q).toString()}`;
   const hit = get<SearchResult>(key, KEEP);
-  // (los guardados antes de v0.2.0 no tienen complete ni done: siempre estan completos)
-  if (hit) return { ...hit, query: q, complete: true, sites: hit.sites.map((r) => ({ ...r, done: true })) };
+  // (los guardados antes de v0.2.0 no tienen complete ni done: siempre estan completos; ni missing)
+  if (hit) return { ...hit, query: q, complete: true, sites: hit.sites.map((r) => ({ ...r, done: true, missing: r.missing ?? [] })) };
   const inFlight = running.get(key);
   if (inFlight) return inFlight;
   const job = (async () => {
     const dollar = await usd();
-    const runs: Run[] = q.sites.map((site) => ({ listings: [], report: { site, count: 0, error: null, ms: 0, done: false } }));
+    const runs: Run[] = q.sites.map((site) => ({ listings: [], report: { site, count: 0, error: null, ms: 0, done: false, missing: [] } }));
     const part = () => {
       const r = assemble(q, runs, dollar);
       if (!r.complete) onPart(r);

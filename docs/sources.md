@@ -18,6 +18,7 @@ trimmed response in `src/server/sites/fixtures/`.
 
 - Search URL: `https://inmuebles.mercadolibre.com.ar/departamentos/alquiler/<rooms>capital-federal/<barrio>/_OrderId_PRICE_DisplayType_M`
   where `<rooms>` is `1-ambiente/`, `2-ambientes/`, `2-a-3-ambientes/` or `mas-de-3-ambientes/`.
+  Only with a cochera: `_PARKING*LOTS_1-*` at the end (the cards don't say it).
 - The results are JSON in the page: `"results":[{"id":"POLYCARD",...}]`, read with `jsonAt`
   (balanced JSON extraction). Coordinates are in `polycard.metadata.latitude/longitude`; some are
   approximate (a few land in the wrong barrio, which is why the map frames the 5–95 percentile).
@@ -37,7 +38,7 @@ trimmed response in `src/server/sites/fixtures/`.
   partido) goes in `city`, `V1-D-*` (zone like Palermo Soho, or GBA locality like Martínez) in
   `zone`. Same-name results are told apart by that level.
 - `POST /rplis-api/postings` with the body from `body()`, `sort: "low_price"`, 30 per page, three
-  pages per barrio.
+  pages per barrio. Only with a cochera: `garages: "1"`.
 - `expenses.amount` 0 means not published. Temporary rentals are detected by their text.
 
 ## Argenprop
@@ -45,11 +46,18 @@ trimmed response in `src/server/sites/fixtures/`.
 - `https://www.argenprop.com/departamentos/alquiler/<slug>/<rooms>orden-menorprecio[?pagina-N]`,
   rooms `monoambiente/` or `N-ambientes/`. The slug mostly matches MercadoLibre's; exceptions are
   in `places.ts` (`boca`, `pompeya`, `villa-general-mitre`; Santa Rita has none). GBA localities use
-  their own slug (`martinez`, `villa-ballester`), partidos `partido-de-<slug>`.
+  their own slug (`martinez`, `villa-ballester`), partidos `partido-de-<slug>`. Only with a cochera:
+  `con-cochera/` before `orden-menorprecio`. A 404 means Argenprop doesn't have that place.
 - Cards: `.listing__item`, price from `[data-moneda][data-precio]`, expensas from
   `.card__expenses`, features from `.card__main-features`. The first photo is in `src`, the rest in
   `data-src`.
 - Coordinates: `data-latitude` / `data-longitude` (comma decimal) in each listing page.
+
+## Places a site doesn't have
+
+A place Zonaprop's autocomplete doesn't know, or an Argenprop slug that answers 404, is not an
+error: the adapter throws `Unknown` and the search reports it in `SiteReport.missing` ("Argenprop no
+tiene Villa Yapeyú"), while the other places of that site still count.
 
 ## The headless Chrome
 

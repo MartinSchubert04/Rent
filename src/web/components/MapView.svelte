@@ -1,7 +1,9 @@
 <!-- El mapa (Leaflet, calles de OpenStreetMap con los colores invertidos para el tema oscuro): un pin
-     por aviso con su total corto ("850k", "1.2M"), con el borde segun el tercio de precio. Los que
-     se pisarian quedan como un punto (siempre se ve el mas barato) hasta acercarse. Tocar un pin
-     elige el aviso (la lista va hasta el); elegirlo en la lista centra el mapa en su pin.
+     por lugar con el total corto del mas barato ("850k", "1.2M") y el borde segun el tercio de
+     precio; los avisos en el mismo punto (la misma direccion) comparten pin y muestran cuantos son
+     ("750k ·3"), y tocarlo de nuevo pasa al siguiente. Los que se pisarian quedan como un punto
+     (siempre se ve el mas barato) hasta acercarse. Tocar un pin elige el aviso (la lista va hasta
+     el); elegirlo en la lista centra el mapa en su pin.
      "Dibujar zona": con el dedo o el mouse se rodea la zona (como en Zonaprop) y se busca ahi. -->
 <script lang="ts">
   import { Pencil, Trash2, X } from "@lucide/svelte";
@@ -21,7 +23,10 @@
   let box: HTMLDivElement;
   let map: L.Map | null = $state(null);
   const layer = L.layerGroup();
-  const markers = new Map<string, { mk: L.Marker; label: string }>();
+  /** Un pin por punto (coordenadas a ~10 m): su marcador y lo que dice. */
+  const pins = new Map<string, { mk: L.Marker; label: string }>();
+  /** En que pin esta cada aviso. */
+  const pinOf = new Map<string, string>();
   /** La busqueda que ya se encuadro (run.id). */
   let framed = -1;
   let zoneLayer: L.Polygon | null = null;
@@ -105,37 +110,56 @@
     const m = map;
     const view = m.getBounds().pad(0.2);
     const boxes = [];
-    for (const [id, { mk, label }] of markers) {
+    for (const [id, { mk, label }] of pins) {
       if (!view.contains(mk.getLatLng())) continue;
       const pt = m.latLngToContainerPoint(mk.getLatLng());
       boxes.push({ id, x: pt.x, y: pt.y - PIN_H / 2 - 6, w: labelWidth(label), h: PIN_H });
     }
-    const id = untrack(() => selection.id);
-    const labeled = declutter(boxes, id);
-    for (const [key, { mk }] of markers) {
+    const chosen = untrack(() => selection.id);
+    const keep = chosen ? (pinOf.get(chosen) ?? null) : null;
+    const labeled = declutter(boxes, keep);
+    for (const [key, { mk }] of pins) {
       const on = labeled.has(key);
       mk.getElement()?.querySelector(".pin")?.classList.toggle("dot", !on);
-      mk.setZIndexOffset(key === id ? 2000 : on ? 1000 : 0);
+      mk.setZIndexOffset(key === keep ? 2000 : on ? 1000 : 0);
     }
   }
 
-  // Los pines: se rehacen cuando cambia la lista (otra busqueda o un filtro), del mas barato al mas caro.
+  // Los pines: se rehacen cuando cambia la lista (otra busqueda o un filtro). La lista viene del mas
+  // barato al mas caro, asi que el primero de cada punto es el que da el precio del pin.
   $effect(() => {
     if (!map) return;
     const tier = tiers(list);
     const chosen = untrack(() => selection.id);
     layer.clearLayers();
-    markers.clear();
+    pins.clear();
+    pinOf.clear();
+    const spots = new Map<string, Priced[]>();
     const points: [number, number][] = [];
     for (const p of list) {
       if (p.lat == null || p.lng == null) continue;
-      const label = short(p.total);
-      const html = `<span class="pin ${tier(p.total)}${p.id === chosen ? " on" : ""}">${label}</span>`;
-      const mk = L.marker([p.lat, p.lng], { icon: L.divIcon({ className: "pin-anchor", iconSize: [0, 0], html }), title: p.address });
-      mk.on("click", () => select(p.id, "map"));
-      mk.addTo(layer);
-      markers.set(p.id, { mk, label });
+      const key = `${p.lat.toFixed(4)},${p.lng.toFixed(4)}`;
+      const at = spots.get(key);
+      if (at) at.push(p);
+      else spots.set(key, [p]);
       points.push([p.lat, p.lng]);
+    }
+    for (const [key, ps] of spots) {
+      const p = ps[0];
+      const label = short(p.total);
+      const count = ps.length > 1 ? `<i>·${ps.length}</i>` : "";
+      const on = ps.some((x) => x.id === chosen) ? " on" : "";
+      const html = `<span class="pin ${tier(p.total)}${on}">${label}${count}</span>`;
+      const title = ps.length > 1 ? `${ps.length} avisos en ${p.address}` : p.address;
+      const mk = L.marker([p.lat!, p.lng!], { icon: L.divIcon({ className: "pin-anchor", iconSize: [0, 0], html }), title });
+      // Tocarlo elige el mas barato de ese punto; tocarlo de nuevo, el siguiente.
+      mk.on("click", () => {
+        const i = ps.findIndex((x) => x.id === untrack(() => selection.id));
+        select(ps[(i + 1) % ps.length].id, "map");
+      });
+      mk.addTo(layer);
+      pins.set(key, { mk, label: ps.length > 1 ? `${label} ·${ps.length}` : label });
+      for (const x of ps) pinOf.set(x.id, key);
     }
     // Encuadrar una vez por busqueda, con los primeros resultados (los que llegan despues no mueven
     // el mapa mientras se lo mira).
@@ -154,12 +178,13 @@
     const id = selection.id;
     const from = selection.from;
     if (!map) return;
-    for (const key of [lit, id]) {
-      const mk = key ? markers.get(key)?.mk : undefined;
-      mk?.getElement()?.querySelector(".pin")?.classList.toggle("on", key === id);
+    const pin = id ? (pinOf.get(id) ?? null) : null;
+    for (const key of [lit, pin]) {
+      const mk = key ? pins.get(key)?.mk : undefined;
+      mk?.getElement()?.querySelector(".pin")?.classList.toggle("on", key === pin);
     }
-    lit = id;
-    const mk = id ? markers.get(id)?.mk : undefined;
+    lit = pin;
+    const mk = pin ? pins.get(pin)?.mk : undefined;
     if (mk && from === "list") map.flyTo(mk.getLatLng(), Math.max(map.getZoom(), 16), { duration: 0.6 });
     else tidy();
   });
@@ -327,6 +352,13 @@
 
   .map :global(.pin.dot.pricey) {
     background: var(--pricey);
+  }
+
+  .map :global(.pin i) {
+    margin-left: 4px;
+    font-style: normal;
+    font-weight: 600;
+    opacity: 0.65;
   }
 
   .map :global(.pin.dot::after) {

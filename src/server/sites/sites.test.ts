@@ -52,6 +52,9 @@ describe("MercadoLibre", () => {
     expect(searchUrl("capital-federal/palermo", { min: 2, max: 3 })).toBe(
       "https://inmuebles.mercadolibre.com.ar/departamentos/alquiler/2-a-3-ambientes/capital-federal/palermo/_OrderId_PRICE_DisplayType_M",
     );
+    expect(searchUrl("capital-federal/palermo", null, true)).toBe(
+      "https://inmuebles.mercadolibre.com.ar/departamentos/alquiler/capital-federal/palermo/_OrderId_PRICE_DisplayType_M_PARKING*LOTS_1-*",
+    );
   });
 });
 
@@ -80,7 +83,8 @@ describe("Zonaprop", () => {
     expect(pickLocation(twins, "San Isidro", "D")?.id).toBe("V1-D-1005059");
     expect(locationField("V1-C-4")).toEqual({ city: "4", zone: null });
     expect(locationField("V1-D-1003693")).toEqual({ city: null, zone: "1003693" });
-    expect(body("V1-C-4", { min: 2, max: 2 }, 3)).toMatchObject({ pagina: 3, tipoDeOperacion: "2", city: "4" });
+    expect(body("V1-C-4", { min: 2, max: 2 }, 3)).toMatchObject({ pagina: 3, tipoDeOperacion: "2", city: "4", garages: null });
+    expect(body("V1-C-4", null, 1, true)).toMatchObject({ garages: "1" });
   });
 });
 
@@ -110,6 +114,7 @@ describe("Argenprop", () => {
     expect(roomsPath({ min: 1, max: 1 })).toBe("monoambiente/");
     expect(roomsPath({ min: 2, max: 3 })).toBe("");
     expect(listUrl("palermo", { min: 2, max: 2 }, 2)).toBe("/departamentos/alquiler/palermo/2-ambientes/orden-menorprecio?pagina-2");
+    expect(listUrl("palermo", { min: 2, max: 2 }, 1, true)).toBe("/departamentos/alquiler/palermo/2-ambientes/con-cochera/orden-menorprecio");
   });
 });
 

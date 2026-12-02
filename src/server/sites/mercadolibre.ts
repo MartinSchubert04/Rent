@@ -23,9 +23,12 @@ export function roomsSegment(r: { min: number; max: number | null } | null): str
   return `${r.min}-a-${r.max}-ambientes/`;
 }
 
-/** `path`: el camino del lugar en MercadoLibre ("capital-federal/palermo", "bsas-gba-norte/san-isidro/martinez"). */
-export const searchUrl = (path: string, rooms: { min: number; max: number | null } | null) =>
-  `${BASE}/${roomsSegment(rooms)}${path}/_OrderId_PRICE_DisplayType_M`;
+/**
+ * `path`: el camino del lugar en MercadoLibre ("capital-federal/palermo", "bsas-gba-norte/san-isidro/martinez").
+ * Con `garage`, solo los que tienen una cochera o mas (las tarjetas no lo dicen).
+ */
+export const searchUrl = (path: string, rooms: { min: number; max: number | null } | null, garage = false) =>
+  `${BASE}/${roomsSegment(rooms)}${path}/_OrderId_PRICE_DisplayType_M${garage ? "_PARKING*LOTS_1-*" : ""}`;
 
 export const photoUrl = (id: string) => `https://http2.mlstatic.com/D_NQ_NP_${id}-O.webp`;
 
@@ -104,10 +107,10 @@ async function item(l: Listing): Promise<Listing> {
 }
 
 /** Los avisos mas baratos de un lugar, con expensas y direccion. */
-export async function mercadolibre(area: string, rooms: { min: number; max: number | null } | null): Promise<Listing[]> {
+export async function mercadolibre(area: string, rooms: { min: number; max: number | null } | null, garage = false): Promise<Listing[]> {
   const p = place(area);
   if (!p) return [];
-  const html = await queue(() => getText(searchUrl(p.ml, rooms)));
+  const html = await queue(() => getText(searchUrl(p.ml, rooms, garage)));
   const found = parseSearch(html, p.name).slice(0, DETAILS);
   return pool(found, 3, (l) => item(l).catch(() => l));
 }

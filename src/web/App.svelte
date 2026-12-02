@@ -12,6 +12,7 @@
   import ListingRow from "./components/ListingRow.svelte";
   import MapView from "./components/MapView.svelte";
   import SearchForm from "./components/SearchForm.svelte";
+  import type { SiteId } from "../shared/types.ts";
   import { alerts } from "./lib/alerts.svelte";
   import { query, run, search, select, selection } from "./lib/state.svelte";
 
@@ -19,6 +20,9 @@
   const hidden = $derived(run.result ? run.result.listings.length - list.length : 0);
   const unmapped = $derived(list.filter((p) => p.lat == null).length);
   const errors = $derived(run.result?.sites.filter((s) => s.error) ?? []);
+  const missing = $derived(run.result?.sites.filter((s) => s.missing?.length) ?? []);
+  /** Cuantos de los que se ven (zona y filtros) vienen de un sitio, contando los repetidos en otro. */
+  const shown = (site: SiteId) => list.filter((p) => p.site === site || p.also.some((a) => a.site === site)).length;
 
   let panel: HTMLElement;
 
@@ -75,14 +79,22 @@
         <button class="btn notify" onclick={() => (alerts.open = true)}><BellPlus size={15} /> Avisarme por WhatsApp</button>
         <div class="counts">
           {#each r.sites as s (s.site)}
-            <span class="pill" class:ok={!s.error && s.count > 0} class:warn={!!s.error}>{SITE_NAME[s.site]} {s.error ? "✕" : s.done ? s.count : `${s.count}…`}</span>
+            {@const n = shown(s.site)}
+            <span class="pill" class:ok={!s.error && n > 0} class:warn={!!s.error} title="{SITE_NAME[s.site]} encontró {s.count}; se ven {n}">
+              {SITE_NAME[s.site]} {s.done ? n : `${n}…`}
+            </span>
           {/each}
         </div>
         {#each errors as s (s.site)}
           <p class="notice warn">{s.error}</p>
         {/each}
+        {#each missing as s (s.site)}
+          <p class="dim small">{SITE_NAME[s.site]} no tiene {s.missing.join(", ")}.</p>
+        {/each}
         {#if hidden > 0}
-          <p class="dim small">{hidden} {hidden === 1 ? "aviso queda afuera" : "avisos quedan afuera"} {query.zone ? "de la zona o por los filtros" : "por los filtros"}.</p>
+          <p class="dim small">
+            Se encontraron {r.listings.length}; {hidden} {hidden === 1 ? "queda afuera" : "quedan afuera"} {query.zone ? "de la zona o por los filtros" : "por los filtros"}.
+          </p>
         {/if}
         {#if unmapped > 0}
           <p class="dim small">{unmapped} sin ubicación exacta: están en la lista pero no en el mapa.</p>

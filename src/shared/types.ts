@@ -68,6 +68,8 @@ export interface Query {
   temporary: boolean;
   /** Incluir avisos sin expensas informadas. */
   unknownExpenses: boolean;
+  /** Solo con cochera (se le pide a cada sitio: no todos dicen en el listado si tiene). */
+  garage: boolean;
   sites: SiteId[];
 }
 
@@ -78,6 +80,8 @@ export interface SiteReport {
   ms: number;
   /** Si ya termino (en un resultado parcial, los que siguen buscando estan en false). */
   done: boolean;
+  /** Los lugares pedidos que el sitio no tiene (no es un error: se avisa aparte). */
+  missing: string[];
 }
 
 export interface SearchResult {

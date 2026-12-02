@@ -24,6 +24,8 @@ it is listed on. The cheapest gets a "Más barato" pill. A selected row has the 
 - Border color by third of price within the current list. Overlapping pins become dots (filled
   with the same color); cheaper ones keep their label first; the selected one always does.
 - The selected pin is filled with the accent color.
+- Listings at the same point (~10 m) share a pin: the cheapest total plus a dim count (`750k ·3`);
+  tapping it again selects the next one.
 - Top left: "Dibujar zona". While drawing the map doesn't pan and a white pill says what to do; the
   zone stays drawn with a thin accent outline, with "Redibujar zona" and "Borrar zona".
 - OpenStreetMap tiles inverted and dimmed to match the dark theme.

@@ -126,6 +126,10 @@ describe("query", () => {
     const x = q({ areas: ["palermo", "villa-crespo"], rooms: [2, 3], maxTotal: 900_000, minM2: 35, temporary: true, unknownExpenses: false });
     expect(fromParams(new URLSearchParams(toHash(x)))).toEqual(x);
     expect(searchParams(x).toString()).toBe("areas=palermo%2Cvilla-crespo&rooms=2%2C3&sites=mercadolibre%2Czonaprop%2Cargenprop");
+    const g = q({ areas: ["palermo"], garage: true });
+    expect(fromParams(new URLSearchParams(toHash(g)))).toEqual(g);
+    expect(searchParams(g).get("garage")).toBe("1");
+    expect(normalize({ areas: ["palermo"] }).garage).toBe(false);
   });
 });
 

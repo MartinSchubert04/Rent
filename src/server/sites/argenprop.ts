@@ -6,6 +6,7 @@
 // (data-latitude="-34,56576"), que se pide solo para los mas baratos y se guarda 14 dias.
 import { DAY, get, set } from "../cache.ts";
 import { onSite } from "../browser.ts";
+import { Unknown } from "../net.ts";
 import { isTemporary } from "../../shared/filters.ts";
 import { parsePrice } from "../../shared/money.ts";
 import { place } from "../../shared/places.ts";
@@ -104,23 +105,30 @@ export function roomsPath(r: { min: number; max: number | null } | null): string
   return r.min === 1 ? "monoambiente/" : `${r.min}-ambientes/`;
 }
 
-export const listUrl = (slug: string, rooms: { min: number; max: number | null } | null, page: number) =>
-  `/departamentos/alquiler/${slug}/${roomsPath(rooms)}orden-menorprecio${page > 1 ? `?pagina-${page}` : ""}`;
+/** Con `garage`, solo los que tienen cochera (/con-cochera/). */
+export const listUrl = (slug: string, rooms: { min: number; max: number | null } | null, page: number, garage = false) =>
+  `/departamentos/alquiler/${slug}/${roomsPath(rooms)}${garage ? "con-cochera/" : ""}orden-menorprecio${page > 1 ? `?pagina-${page}` : ""}`;
 
 /** Los avisos mas baratos de un barrio (hasta 3 paginas de 20), con su ubicacion. */
-export async function argenprop(area: string, rooms: { min: number; max: number | null } | null): Promise<Listing[]> {
+export async function argenprop(area: string, rooms: { min: number; max: number | null } | null, garage = false): Promise<Listing[]> {
   const p = place(area);
   if (!p?.argenprop) return [];
   const slug = p.argenprop;
-  const first = `${ORIGIN}${listUrl(slug, rooms, 1)}`;
+  const first = `${ORIGIN}${listUrl(slug, rooms, 1, garage)}`;
   return onSite("argenprop", first, async (tab) => {
     const found: Listing[] = [];
     for (let n = 1; n <= PAGES; n++) {
+      // 404: Argenprop no tiene ese lugar (o no hay mas paginas).
       const html = await tab.evaluate(async (url: string) => {
         const r = await fetch(url);
+        if (r.status === 404) return null;
         if (r.status !== 200) throw new Error(`Argenprop respondió ${r.status}`);
         return r.text();
-      }, listUrl(slug, rooms, n));
+      }, listUrl(slug, rooms, n, garage));
+      if (html == null) {
+        if (n === 1) throw new Unknown(p.name);
+        break;
+      }
       const cards = await tab.evaluate(extractCards, html);
       if (n === 1 && !cards.length) throw new Error("no devolvió avisos (puede estar pidiendo verificación)");
       const got = parseCards(cards, p.name);

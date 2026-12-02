@@ -1,6 +1,6 @@
-<!-- La busqueda: barrios, ambientes, total maximo y m² minimo, y en "Más opciones" los temporarios,
-     los avisos sin expensas y los sitios. Barrios, ambientes y sitios se le piden a los sitios
-     (hace falta Buscar); el resto filtra lo que ya vino, al instante. -->
+<!-- La busqueda: barrios, ambientes, cochera, total maximo y m² minimo, y en "Más opciones" los
+     temporarios, los avisos sin expensas y los sitios. Barrios, ambientes, cochera y sitios se le
+     piden a los sitios (hace falta Buscar); el resto filtra lo que ya vino, al instante. -->
 <script lang="ts">
   import { ChevronDown, LoaderCircle, Search, Trash2 } from "@lucide/svelte";
   import { place } from "../../shared/places.ts";
@@ -56,6 +56,11 @@
     </div>
   </div>
 
+  <label class="opt">
+    <span>Solo con cochera</span>
+    <input type="checkbox" class="switch" bind:checked={query.garage} />
+  </label>
+
   <div class="pair">
     <MoneyField bind:value={query.maxTotal} label="Total máximo por mes" placeholder="Sin límite" prefix="$" />
     <MoneyField bind:value={query.minM2} label="m² mínimos" placeholder="Cualquiera" />
@@ -97,7 +102,7 @@
   {#if missing && (query.areas.length || run.result)}
     <p class="hint">{missing}</p>
   {:else if again}
-    <p class="hint">Cambiaste barrios, ambientes o sitios: tocá Buscar para traer esos avisos.</p>
+    <p class="hint">Cambiaste barrios, ambientes, cochera o sitios: tocá Buscar para traer esos avisos.</p>
   {/if}
 </form>
 

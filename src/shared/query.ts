@@ -24,6 +24,7 @@ export const defaultQuery = (): Query => ({
   minM2: null,
   temporary: false,
   unknownExpenses: true,
+  garage: false,
   sites: [...SITE_IDS],
 });
 
@@ -49,6 +50,7 @@ export function normalize(raw: Partial<Query> | null | undefined): Query {
     minM2: num(r.minM2),
     temporary: typeof r.temporary === "boolean" ? r.temporary : d.temporary,
     unknownExpenses: typeof r.unknownExpenses === "boolean" ? r.unknownExpenses : d.unknownExpenses,
+    garage: typeof r.garage === "boolean" ? r.garage : d.garage,
     sites: sites.length ? sites : d.sites,
   };
 }
@@ -65,6 +67,7 @@ export function searchParams(q: Query): URLSearchParams {
   const p = new URLSearchParams();
   p.set("areas", q.areas.join(","));
   if (q.rooms.length) p.set("rooms", q.rooms.join(","));
+  if (q.garage) p.set("garage", "1");
   p.set("sites", q.sites.join(","));
   return p;
 }
@@ -91,5 +94,6 @@ export function fromParams(p: URLSearchParams): Query {
     minM2: p.get("m2") ? Number(p.get("m2")) : null,
     temporary: p.get("temp") === "1",
     unknownExpenses: p.get("exp") !== "1",
+    garage: p.get("garage") === "1",
   });
 }

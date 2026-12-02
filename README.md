@@ -2,7 +2,7 @@
 
 Find the cheapest apartment to rent in Buenos Aires. Pick up to 8 places (Capital barrios, or GBA
 partidos and localities like Martínez or San Martín) or draw a zone on the map, the number of rooms,
-a maximum monthly total and the minimum m², and Rent reads MercadoLibre, Zonaprop and Argenprop,
+only with a cochera or not, a maximum monthly total and the minimum m², and Rent reads MercadoLibre, Zonaprop and Argenprop,
 merges the same apartment listed on several sites, and ranks everything by what you actually pay
 each month: **rent + expensas + any other charge**.
 
@@ -11,7 +11,9 @@ each month: **rent + expensas + any other charge**.
 - A map on the right with one pin per listing showing its total ("850k", "1.2M"), its border
   colored by price third. Pins that would overlap become dots until you zoom in (the cheapest
   always keeps its label).
-- Tapping a row flies the map to its pin; tapping a pin scrolls the list to its row.
+- Tapping a row flies the map to its pin; tapping a pin scrolls the list to its row. Listings at the
+  same address share a pin that says how many they are ("750k ·3"); tapping it again moves to the
+  next one.
 - **Draw a zone** on the map with a finger or the mouse (like Zonaprop): Rent searches the barrios
   and localities it touches and keeps only the listings inside it.
 - Results show up as each site answers (Zonaprop usually first); no need to wait for all of them.

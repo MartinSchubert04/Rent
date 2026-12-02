@@ -19,6 +19,12 @@
   WAHA: the cheapest or only the new listings.
 - One theme (no selector); thin transparent scrollbars.
 
+## Done (v0.3.0)
+
+- "Solo con cochera", asked to each site (none of the three says it reliably in its list).
+- Listings at the same address share one pin with their count; the site pills count what's shown.
+- Places a site doesn't have are a note, not an error.
+
 ## Ideas
 
 - Price per m² as a sort option.
