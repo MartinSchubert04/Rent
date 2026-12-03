@@ -46,7 +46,9 @@ trimmed response in `src/server/sites/fixtures/`.
   null, the same request Zonaprop's own map makes when you draw. MercadoLibre's GBA localities are
   not Zonaprop's, so this finds what Zonaprop has in the zone rather than what the names match.
 - `POST /rplis-api/postings` with the body from `body()`, `sort: "low_price"`, 30 per page, up to
-  10 pages (stops at `paging.totalPages`). Only with a cochera: `garages: "1"`.
+  10 pages (stops at `paging.totalPages`), 400 ms apart. A page that fails (Zonaprop answers 500
+  now and then) is retried once after 2.5 s; if it fails again after the first page, the pages
+  already read stay. Only with a cochera: `garages: "1"`.
 - `expenses.amount` 0 means not published. Temporary rentals are detected by their text.
 
 ## Argenprop

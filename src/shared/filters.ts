@@ -1,6 +1,6 @@
 // Lo que se decide despues de buscar, sin volver a pedirle nada a los sitios: juntar el mismo
-// departamento publicado varias veces (en varios sitios o en el mismo), y los filtros de la interfaz (ambientes, total maximo,
-// m², temporarios, avisos sin expensas, la zona dibujada). Siempre ordenado por total, del mas barato.
+// departamento publicado varias veces (en varios sitios o en el mismo), y los filtros de la interfaz (ambientes, total
+// minimo y maximo, m² minimos y maximos, temporarios, avisos sin expensas, la zona dibujada). Siempre ordenado por total, del mas barato.
 import { inside } from "./geo.ts";
 import type { Listing, Priced, Query } from "./types.ts";
 
@@ -68,8 +68,10 @@ export function dedupe(list: Priced[]): Priced[] {
 export function applyFilters(list: Priced[], q: Query): Priced[] {
   return list
     .filter((p) => !q.rooms.length || (p.rooms != null && q.rooms.includes(Math.min(p.rooms, 4))))
+    .filter((p) => q.minTotal == null || p.total >= q.minTotal)
     .filter((p) => q.maxTotal == null || p.total <= q.maxTotal)
     .filter((p) => q.minM2 == null || (p.m2 != null && p.m2 >= q.minM2))
+    .filter((p) => q.maxM2 == null || p.m2 == null || p.m2 <= q.maxM2)
     .filter((p) => q.temporary || !p.temporary)
     .filter((p) => q.unknownExpenses || p.expenses != null)
     .filter((p) => !q.zone || (p.lat != null && p.lng != null && inside([p.lat, p.lng], q.zone)))

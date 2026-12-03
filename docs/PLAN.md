@@ -48,6 +48,13 @@
   of the zone they cover, MercadoLibre and Argenprop search the 12 that cover most (hand-picked
   places stay at 8), Zonaprop the whole polygon. MercadoLibre only opens listings inside the zone.
 
+## Done (v0.5.0)
+
+- Minimum monthly total and maximum m² filters, next to the maximum total and minimum m² (a
+  listing without m² passes the maximum: it isn't known to exceed it).
+- Zonaprop retries a page that fails (it answers 500 now and then), keeps the pages it already got
+  and pauses between pages. Site errors no longer read "Zonaprop: Error: Zonaprop respondió 500".
+
 ## Ideas
 
 - Price per m² as a sort option.

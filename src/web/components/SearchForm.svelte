@@ -32,7 +32,7 @@
 
   $effect(() => {
     // Los filtros que no piden nada nuevo quedan guardados igual (URL y localStorage).
-    void [query.maxTotal, query.minM2, query.temporary, query.unknownExpenses, query.zone];
+    void [query.minTotal, query.maxTotal, query.minM2, query.maxM2, query.temporary, query.unknownExpenses, query.zone];
     remember();
   });
 </script>
@@ -69,8 +69,12 @@
   </label>
 
   <div class="pair">
+    <MoneyField bind:value={query.minTotal} label="Total mínimo por mes" placeholder="Sin piso" prefix="$" />
     <MoneyField bind:value={query.maxTotal} label="Total máximo por mes" placeholder="Sin límite" prefix="$" />
+  </div>
+  <div class="pair">
     <MoneyField bind:value={query.minM2} label="m² mínimos" placeholder="Cualquiera" />
+    <MoneyField bind:value={query.maxM2} label="m² máximos" placeholder="Cualquiera" />
   </div>
 
   <button type="button" class="more" aria-expanded={more} onclick={() => (more = !more)}>
@@ -158,7 +162,7 @@
 
   .pair {
     display: grid;
-    grid-template-columns: 1.4fr 1fr;
+    grid-template-columns: 1fr 1fr;
     gap: 10px;
   }
 

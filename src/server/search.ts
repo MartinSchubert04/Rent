@@ -57,10 +57,11 @@ const running = new Map<string, Promise<SearchResult>>();
 export function explain(site: SiteId, e: unknown): string {
   const name = SITE_NAME[site];
   if (e instanceof Blocked) return `${name} pide verificar que no sos un robot; probá más tarde`;
-  const msg = e instanceof Error ? e.message : String(e);
+  // Lo que tira el codigo corrido en la pagina llega como "Error: ..."; y si ya nombra al sitio, no se repite.
+  const msg = (e instanceof Error ? e.message : String(e)).replace(/^(Uncaught )?Error: /, "");
   if (/timeout|timed out|aborted/i.test(msg)) return `${name} tardó demasiado en responder`;
   if (/ENOTFOUND|ECONNREFUSED|fetch failed|network/i.test(msg)) return `No se pudo conectar con ${name}`;
-  return `${name}: ${msg}`;
+  return msg.startsWith(name) ? msg : `${name}: ${msg}`;
 }
 
 /** Lo que lleva juntado cada sitio. */

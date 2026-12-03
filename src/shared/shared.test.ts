@@ -114,6 +114,10 @@ describe("filters", () => {
     expect(applyFilters(list, q({ rooms: [2] })).map((p) => p.id)).toEqual(["zonaprop:a"]);
     expect(applyFilters(list, q({ maxTotal: 900_000 })).map((p) => p.id)).toEqual(["argenprop:c"]);
     expect(applyFilters(list, q({ minM2: 30 })).map((p) => p.id)).toEqual(["zonaprop:a"]);
+    expect(applyFilters(list, q({ minTotal: 900_000 })).map((p) => p.id)).toEqual(["zonaprop:a"]);
+    expect(applyFilters(list, q({ maxM2: 30 })).map((p) => p.id)).toEqual(["argenprop:c"]);
+    // sin m² no se sabe si se pasa: queda
+    expect(applyFilters([{ ...a, m2: null }], q({ maxM2: 30 }))).toHaveLength(1);
     expect(applyFilters([a, b], q({ unknownExpenses: false })).map((p) => p.id)).toEqual(["zonaprop:a"]);
   });
 
@@ -151,7 +155,7 @@ describe("query", () => {
   });
 
   it("va y vuelve de la URL", () => {
-    const x = q({ areas: ["palermo", "villa-crespo"], rooms: [2, 3], maxTotal: 900_000, minM2: 35, temporary: true, unknownExpenses: false });
+    const x = q({ areas: ["palermo", "villa-crespo"], rooms: [2, 3], minTotal: 400_000, maxTotal: 900_000, minM2: 35, maxM2: 80, temporary: true, unknownExpenses: false });
     expect(fromParams(new URLSearchParams(toHash(x)))).toEqual(x);
     expect(searchParams(x).toString()).toBe("areas=palermo%2Cvilla-crespo&rooms=2%2C3&sites=mercadolibre%2Czonaprop%2Cargenprop");
     const g = q({ areas: ["palermo"], garage: true });

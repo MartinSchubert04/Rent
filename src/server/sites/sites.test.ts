@@ -8,6 +8,7 @@ import { listUrl, parseCards, parseCoords, roomsPath, type RawCard } from "./arg
 import { jsonAt } from "./json.ts";
 import { parseItem, parseSearch, roomsSegment, searchUrl } from "./mercadolibre.ts";
 import { place } from "../../shared/places.ts";
+import { explain } from "../search.ts";
 import { body, locationField, parsePostings, pickLocation, region } from "./zonaprop.ts";
 
 const fixture = (name: string) => readFileSync(join(import.meta.dirname, "fixtures", name), "utf8");
@@ -138,5 +139,13 @@ describe("dolarapi", () => {
   it("toma el precio de venta", () => {
     expect(parseDolarApi('{"compra":1600,"venta":1654.4,"casa":"bolsa"}')).toBe(1654.4);
     expect(parseDolarApi("{}")).toBeNull();
+  });
+});
+
+describe("errores de un sitio", () => {
+  it("los dice sin repetir el sitio ni el \"Error:\" de la pagina", () => {
+    expect(explain("zonaprop", new Error("Error: Zonaprop respondió 500"))).toBe("Zonaprop respondió 500");
+    expect(explain("argenprop", new Error("no devolvió avisos"))).toBe("Argenprop: no devolvió avisos");
+    expect(explain("mercadolibre", new Error("The operation was aborted due to timeout"))).toBe("MercadoLibre tardó demasiado en responder");
   });
 });

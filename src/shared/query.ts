@@ -26,8 +26,10 @@ export const defaultQuery = (): Query => ({
   areas: [],
   zone: null,
   rooms: [],
+  minTotal: null,
   maxTotal: null,
   minM2: null,
+  maxM2: null,
   temporary: false,
   unknownExpenses: true,
   garage: false,
@@ -53,8 +55,10 @@ export function normalize(raw: Partial<Query> | null | undefined): Query {
     areas: Array.isArray(r.areas) ? [...new Set(r.areas.filter((a) => typeof a === "string" && place(a)))].slice(0, zoneOf(r.zone) ? MAX_ZONE_AREAS : MAX_AREAS) : [],
     zone: zoneOf(r.zone),
     rooms: [...new Set(nums(r.rooms))].sort(),
+    minTotal: num(r.minTotal),
     maxTotal: num(r.maxTotal),
     minM2: num(r.minM2),
+    maxM2: num(r.maxM2),
     temporary: typeof r.temporary === "boolean" ? r.temporary : d.temporary,
     unknownExpenses: typeof r.unknownExpenses === "boolean" ? r.unknownExpenses : d.unknownExpenses,
     garage: typeof r.garage === "boolean" ? r.garage : d.garage,
@@ -87,8 +91,10 @@ export function searchParams(q: Query): URLSearchParams {
 /** La busqueda entera en la URL de la pagina (#...), para volver o compartirla. */
 export function toHash(q: Query): string {
   const p = searchParams(q);
+  if (q.minTotal) p.set("min", String(q.minTotal));
   if (q.maxTotal) p.set("max", String(q.maxTotal));
   if (q.minM2) p.set("m2", String(q.minM2));
+  if (q.maxM2) p.set("m2max", String(q.maxM2));
   if (q.temporary) p.set("temp", "1");
   if (!q.unknownExpenses) p.set("exp", "1");
   if (q.sort === "best") p.set("sort", "best");
@@ -102,8 +108,10 @@ export function fromParams(p: URLSearchParams): Query {
     zone: p.get("zone")?.split(";").map((pt) => pt.split(",").map(Number) as LatLng) ?? null,
     rooms: list("rooms")?.map(Number),
     sites: list("sites") as SiteId[] | undefined,
+    minTotal: p.get("min") ? Number(p.get("min")) : null,
     maxTotal: p.get("max") ? Number(p.get("max")) : null,
     minM2: p.get("m2") ? Number(p.get("m2")) : null,
+    maxM2: p.get("m2max") ? Number(p.get("m2max")) : null,
     temporary: p.get("temp") === "1",
     unknownExpenses: p.get("exp") !== "1",
     garage: p.get("garage") === "1",

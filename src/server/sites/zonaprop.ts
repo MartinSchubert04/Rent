@@ -7,7 +7,7 @@
 // ambientes, m² y fotos: no hace falta abrir cada uno.
 import { DAY, cached } from "../cache.ts";
 import { onSite } from "../browser.ts";
-import { Unknown } from "../net.ts";
+import { Unknown, sleep } from "../net.ts";
 import { fold, place, type Place } from "../../shared/places.ts";
 import { isTemporary } from "../../shared/filters.ts";
 import type { LatLng } from "../../shared/geo.ts";
@@ -16,6 +16,9 @@ import type { Listing, Money } from "../../shared/types.ts";
 const HOME = "https://www.zonaprop.com.ar/departamentos-alquiler.html";
 /** Hasta 10 paginas de 30: los 300 mas baratos de cada lugar o zona. */
 const PAGES = 10;
+/** Pausa entre paginas, y antes de reintentar una que fallo (ms). */
+const PAUSE = 400;
+const RETRY = 2500;
 
 /** Lugares que Zonaprop llama distinto (y Barrancas de Belgrano, que no separa de Belgrano). */
 const NAMES: Record<string, string> = { "nueva-pompeya": "Pompeya", "belgrano-barrancas": "Belgrano" };
@@ -161,16 +164,37 @@ async function locationId(area: string): Promise<string | null> {
   return loc?.id ?? null;
 }
 
-/** Hasta PAGES paginas del pedido, del mas barato al mas caro. */
+/**
+ * Hasta PAGES paginas del pedido, del mas barato al mas caro, con una pausa corta entre una y otra.
+ * Zonaprop a veces responde 500 de pasada: una pagina que falla se reintenta una vez; si vuelve a
+ * fallar despues de la primera, quedan las que ya llegaron.
+ */
 function postings(where: string | LatLng[], rooms: { min: number; max: number | null } | null, garage: boolean, name: string): Promise<Listing[]> {
   return onSite("zonaprop", HOME, async (tab) => {
-    const out: Listing[] = [];
-    for (let n = 1; n <= PAGES; n++) {
-      const json = (await tab.evaluate(async (b: unknown) => {
+    const page = (n: number) =>
+      tab.evaluate(async (b: unknown) => {
         const r = await fetch("/rplis-api/postings", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) });
         if (!r.ok) throw new Error(`Zonaprop respondió ${r.status}`);
         return r.json();
-      }, body(where, rooms, n, garage))) as { listPostings?: ZPosting[]; paging?: { totalPages?: number } };
+      }, body(where, rooms, n, garage)) as Promise<{ listPostings?: ZPosting[]; paging?: { totalPages?: number } }>;
+    const twice = async (n: number) => {
+      try {
+        return await page(n);
+      } catch {
+        await sleep(RETRY);
+        return page(n);
+      }
+    };
+    const out: Listing[] = [];
+    for (let n = 1; n <= PAGES; n++) {
+      if (n > 1) await sleep(PAUSE);
+      let json;
+      try {
+        json = await twice(n);
+      } catch (e) {
+        if (n === 1) throw e;
+        break;
+      }
       out.push(...parsePostings(json, name));
       if (n >= (json.paging?.totalPages ?? PAGES) || (json.listPostings ?? []).length < 30) break;
     }

@@ -77,9 +77,13 @@ export interface Query {
   zone: [number, number][] | null;
   /** Ambientes aceptados (4 = 4 o mas); vacio = cualquiera. */
   rooms: number[];
+  /** Total minimo en pesos (para dejar afuera lo que es barato por algo); null = sin piso. */
+  minTotal: number | null;
   /** Total maximo en pesos (alquiler + expensas); null = sin tope. */
   maxTotal: number | null;
   minM2: number | null;
+  /** m² maximos; los avisos que no dicen sus m² pasan (no se sabe si se pasan). */
+  maxM2: number | null;
   temporary: boolean;
   /** Incluir avisos sin expensas informadas. */
   unknownExpenses: boolean;
