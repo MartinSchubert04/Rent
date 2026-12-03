@@ -15,8 +15,8 @@ each month: **rent + expensas + any other charge**.
   same address share a pin that says how many they are ("750k ·3"); tapping it again moves to the
   next one.
 - **Draw a zone** on the map with a finger or the mouse (like Zonaprop): Zonaprop is asked for the
-  polygon itself (as its own map does), the other sites for the barrios and localities it touches,
-  and only the listings inside it stay.
+  polygon itself (as its own map does), the other sites for the barrios and localities it touches
+  (the 12 it covers most, since they go place by place), and only the listings inside it stay.
 - What was searched stays highlighted on the map: the drawn zone, or the outline of each chosen
   barrio or locality, with everything outside dimmed. The base map is drawn for reading streets
   and barrios: no buildings, avenues brighter and wider, barrio names always visible.

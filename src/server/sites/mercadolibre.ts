@@ -4,6 +4,7 @@
 // de la pagina de cada aviso, que se pide solo para los mas baratos y se guarda 14 dias.
 import { DAY, cached } from "../cache.ts";
 import { isTemporary } from "../../shared/filters.ts";
+import { inside, type LatLng } from "../../shared/geo.ts";
 import { parsePrice } from "../../shared/money.ts";
 import { place } from "../../shared/places.ts";
 import type { Listing, Money } from "../../shared/types.ts";
@@ -106,11 +107,16 @@ async function item(l: Listing): Promise<Listing> {
   return { ...l, expenses: info.expenses, address: info.address || l.address };
 }
 
-/** Los avisos mas baratos de un lugar, con expensas y direccion. */
-export async function mercadolibre(area: string, rooms: { min: number; max: number | null } | null, garage = false): Promise<Listing[]> {
+/**
+ * Los avisos mas baratos de un lugar, con expensas y direccion. Con una zona dibujada, solo los que
+ * caen adentro (el listado ya trae las coordenadas): un lugar que la zona apenas roza no abre avisos
+ * de afuera.
+ */
+export async function mercadolibre(area: string, rooms: { min: number; max: number | null } | null, garage = false, zone: LatLng[] | null = null): Promise<Listing[]> {
   const p = place(area);
   if (!p) return [];
   const html = await queue(() => getText(searchUrl(p.ml, rooms, garage)));
-  const found = parseSearch(html, p.name).slice(0, DETAILS);
+  const all = parseSearch(html, p.name);
+  const found = (zone ? all.filter((l) => l.lat != null && l.lng != null && inside([l.lat, l.lng], zone)) : all).slice(0, DETAILS);
   return pool(found, 3, (l) => item(l).catch(() => l));
 }

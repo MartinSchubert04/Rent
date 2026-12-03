@@ -145,7 +145,7 @@ describe("query", () => {
 
   it("dice que falta para buscar", () => {
     expect(problem(defaultQuery())).toBe("Elegí al menos un barrio o dibujá una zona");
-    expect(problem({ ...defaultQuery(), zone: [[0, 0], [0, 1], [1, 1]] })).toBe("La zona no toca ningún barrio de Capital");
+    expect(problem({ ...defaultQuery(), zone: [[0, 0], [0, 1], [1, 1]] })).toBe("La zona no toca ningún barrio ni localidad");
     expect(problem(q({ sites: [] }))).toBe("Prendé al menos un sitio");
     expect(problem(q())).toBeNull();
   });
@@ -161,6 +161,10 @@ describe("query", () => {
     const z = q({ areas: ["palermo"], zone: [[-34.58, -58.43], [-34.59, -58.42], [-34.6, -58.44]] });
     expect(searchParams(z).get("zone")).toBe("-34.58000,-58.43000;-34.59000,-58.42000;-34.60000,-58.44000");
     expect(fromParams(new URLSearchParams(toHash(z)))).toEqual(z);
+    // con zona entran hasta 12 lugares; elegidos a mano, 8
+    const many = ["palermo", "villa-crespo", "almagro", "caballito", "boedo", "flores", "floresta", "chacarita", "colegiales", "belgrano", "nunez", "saavedra", "coghlan", "agronomia"];
+    expect(normalize({ areas: many }).areas).toHaveLength(8);
+    expect(normalize({ areas: many, zone: z.zone }).areas).toHaveLength(12);
   });
 });
 
@@ -183,6 +187,10 @@ describe("places", () => {
     expect(areasIn(palermo)).toEqual(["palermo"]);
     const martinez: [number, number][] = [[-34.5, -58.522], [-34.5, -58.51], [-34.49, -58.51], [-34.49, -58.522]];
     expect(areasIn(martinez)).toContain("san-isidro/martinez");
+    // casi todo en Palermo y una punta en Villa Crespo: Palermo primero
+    const most: [number, number][] = [[-34.583, -58.44], [-34.583, -58.415], [-34.597, -58.415], [-34.597, -58.44]];
+    const order = areasIn(most);
+    expect(order.indexOf("palermo")).toBeLessThan(order.indexOf("villa-crespo"));
   });
 });
 

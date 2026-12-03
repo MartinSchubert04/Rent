@@ -3,7 +3,7 @@
      piden a los sitios (hace falta Buscar); el resto filtra lo que ya vino, al instante. -->
 <script lang="ts">
   import { ChevronDown, LoaderCircle, Search, Trash2 } from "@lucide/svelte";
-  import { place } from "../../shared/places.ts";
+  import { areasIn, place } from "../../shared/places.ts";
   import { problem, SITE_IDS, SITE_NAME } from "../../shared/query.ts";
   import type { SiteId } from "../../shared/types.ts";
   import { clearZone, query, remember, run, search, stale } from "../lib/state.svelte";
@@ -20,6 +20,8 @@
   let more = $state(false);
   const missing = $derived(problem(query));
   const again = $derived(run.result != null && stale());
+  /** Cuantos lugares toca la zona dibujada (pueden ser mas que los que se buscan uno por uno). */
+  const touched = $derived(query.zone ? areasIn(query.zone).length : 0);
 
   const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v].sort());
 
@@ -41,6 +43,11 @@
       <span><strong>Zona dibujada</strong> <span class="dim">· {query.areas.map((a) => place(a)?.name ?? a).join(", ")}</span></span>
       <button type="button" class="btn" onclick={clearZone}><Trash2 size={14} /> Borrar</button>
     </div>
+    {#if touched > query.areas.length}
+      <p class="dim note">
+        Toca {touched} lugares: Zonaprop busca en toda la zona; MercadoLibre y Argenprop, en los {query.areas.length} que más cubre.
+      </p>
+    {/if}
   {:else}
     <AreaPicker bind:areas={query.areas} />
   {/if}
@@ -123,6 +130,11 @@
     border: 1px solid var(--accent);
     border-radius: 12px;
     font-size: 12.5px;
+  }
+
+  .note {
+    margin: -4px 0 0;
+    font-size: 12px;
   }
 
   .zone .btn {

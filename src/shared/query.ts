@@ -12,7 +12,13 @@ export const SITE_NAME: Record<SiteId, string> = {
   argenprop: "Argenprop",
 };
 
+/** Lugares elegidos a mano. */
 export const MAX_AREAS = 8;
+/**
+ * Lugares de una zona dibujada (los que mas cubre): Zonaprop busca la zona entera, MercadoLibre y
+ * Argenprop van lugar por lugar y cada uno cuesta ~30 s la primera vez.
+ */
+export const MAX_ZONE_AREAS = 12;
 /** Vertices de una zona dibujada (se simplifica antes; esto es solo un tope). */
 const MAX_ZONE = 300;
 
@@ -44,7 +50,7 @@ export function normalize(raw: Partial<Query> | null | undefined): Query {
   const r = raw ?? {};
   const sites = Array.isArray(r.sites) ? r.sites.filter((s): s is SiteId => SITE_IDS.includes(s as SiteId)) : d.sites;
   return {
-    areas: Array.isArray(r.areas) ? [...new Set(r.areas.filter((a) => typeof a === "string" && place(a)))].slice(0, MAX_AREAS) : [],
+    areas: Array.isArray(r.areas) ? [...new Set(r.areas.filter((a) => typeof a === "string" && place(a)))].slice(0, zoneOf(r.zone) ? MAX_ZONE_AREAS : MAX_AREAS) : [],
     zone: zoneOf(r.zone),
     rooms: [...new Set(nums(r.rooms))].sort(),
     maxTotal: num(r.maxTotal),
@@ -59,7 +65,7 @@ export function normalize(raw: Partial<Query> | null | undefined): Query {
 
 /** Que le falta a la busqueda para poder correrla, en palabras. null si esta lista. */
 export function problem(q: Query): string | null {
-  if (!q.areas.length) return q.zone ? "La zona no toca ningún barrio de Capital" : "Elegí al menos un barrio o dibujá una zona";
+  if (!q.areas.length) return q.zone ? "La zona no toca ningún barrio ni localidad" : "Elegí al menos un barrio o dibujá una zona";
   if (!q.sites.length) return "Prendé al menos un sitio";
   return null;
 }

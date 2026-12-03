@@ -24,7 +24,8 @@ import type { Usd } from "./fx.ts";
 type Rooms = { min: number; max: number | null } | null;
 
 interface Adapter {
-  area: (area: string, rooms: Rooms, garage: boolean) => Promise<Listing[]>;
+  /** Un lugar; con zona dibujada, el sitio puede descartar antes lo que cae afuera. */
+  area: (area: string, rooms: Rooms, garage: boolean, zone: LatLng[] | null) => Promise<Listing[]>;
   /** Buscar adentro de una zona dibujada, si el sitio sabe. */
   zone?: (zone: LatLng[], rooms: Rooms, garage: boolean) => Promise<Listing[]>;
 }
@@ -39,7 +40,7 @@ export const ADAPTERS: Record<SiteId, Adapter> = {
 function steps(site: SiteId, q: Query): { name: string; get: (rooms: Rooms) => Promise<Listing[]> }[] {
   const { area, zone } = ADAPTERS[site];
   if (q.zone && zone) return [{ name: "la zona dibujada", get: (rooms) => zone(q.zone!, rooms, q.garage) }];
-  return q.areas.map((a) => ({ name: place(a)?.name ?? a, get: (rooms) => area(a, rooms, q.garage) }));
+  return q.areas.map((a) => ({ name: place(a)?.name ?? a, get: (rooms) => area(a, rooms, q.garage, q.zone) }));
 }
 
 export interface Progress {

@@ -129,14 +129,33 @@ export const placeLabel = (p: Place) => (p.kind === "localidad" ? `${p.name}, ${
 const WITH_CHILDREN = new Set(OUTSIDE.flatMap((p) => (p.parent ? [p.parent] : [])));
 const POINTS = OUTSIDE.filter((p) => p.lat != null && p.lng != null && (p.kind === "localidad" || !WITH_CHILDREN.has(p.name)));
 
+/** Lado de la grilla con que se mide cuanto de la zona cae en cada lugar. */
+const GRID = 24;
+
 /**
  * Los lugares que toca una zona dibujada: los barrios de Capital cuyo contorno toca (barrios.data.json,
- * scripts/barrios.mjs) y las localidades del GBA cuyo centro cae adentro.
+ * scripts/barrios.mjs) y las localidades del GBA cuyo centro cae adentro. Van de los que mas cubren
+ * a los que apenas roza: se mide con una grilla de puntos adentro de la zona, cada uno del barrio
+ * que lo contiene o, en el GBA, de la localidad de centro mas cercano.
  */
 export function areasIn(zone: LatLng[]): string[] {
-  const caba = touched(zone, BARRIOS as unknown as Record<string, LatLng[]>);
-  const gba = POINTS.filter((p) => inside([p.lat!, p.lng!], zone)).map((p) => p.id);
-  return [...caba, ...gba];
+  const rings = BARRIOS as unknown as Record<string, LatLng[]>;
+  const caba = touched(zone, rings);
+  const gba = POINTS.filter((p) => inside([p.lat!, p.lng!], zone));
+  const share = new Map<string, number>([...caba, ...gba.map((p) => p.id)].map((id) => [id, 0]));
+  const lats = zone.map((p) => p[0]);
+  const lngs = zone.map((p) => p[1]);
+  const [s, n, w, e] = [Math.min(...lats), Math.max(...lats), Math.min(...lngs), Math.max(...lngs)];
+  for (let i = 0; i < GRID; i++) {
+    for (let j = 0; j < GRID; j++) {
+      const pt: LatLng = [s + ((i + 0.5) * (n - s)) / GRID, w + ((j + 0.5) * (e - w)) / GRID];
+      if (!inside(pt, zone)) continue;
+      const own = caba.find((id) => inside(pt, rings[id]));
+      const near = own ?? gba.reduce<Place | null>((b, p) => (!b || Math.hypot(p.lat! - pt[0], p.lng! - pt[1]) < Math.hypot(b.lat! - pt[0], b.lng! - pt[1]) ? p : b), null)?.id;
+      if (near) share.set(near, share.get(near)! + 1);
+    }
+  }
+  return [...share].sort((a, b) => b[1] - a[1]).map(([id]) => id);
 }
 
 /**

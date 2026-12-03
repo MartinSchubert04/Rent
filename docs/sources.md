@@ -23,6 +23,7 @@ trimmed response in `src/server/sites/fixtures/`.
   (balanced JSON extraction). Coordinates are in `polycard.metadata.latitude/longitude`; some are
   approximate (a few land in the wrong barrio, which is why the map frames the 5–95 percentile).
 - Listing page: `{"id":"Expensas","text":"330.000 ARS"}` and the `LOCATION_RE` block for the address.
+  With a drawn zone, only the results whose coordinates fall inside it get their page opened.
 - Capital barrio ids in `src/shared/places.ts` are MercadoLibre's slugs; every place carries its
   MercadoLibre path (`capital-federal/palermo`, `bsas-gba-norte/san-isidro/martinez`). A wrong slug
   returns no results, never other places' results.

@@ -3,7 +3,7 @@
 // resultado y el aviso elegido (el que se toco en la lista o en el mapa).
 import { simplify, type LatLng } from "../../shared/geo.ts";
 import { areasIn } from "../../shared/places.ts";
-import { MAX_AREAS, normalize, fromParams, searchParams, toHash } from "../../shared/query.ts";
+import { MAX_ZONE_AREAS, normalize, fromParams, searchParams, toHash } from "../../shared/query.ts";
 import type { Query, SearchResult, SiteId } from "../../shared/types.ts";
 
 /** Cuanto se simplifica el trazo de la zona, en grados (~20 m). */
@@ -78,7 +78,10 @@ export const draw = $state({
   error: null as string | null,
 });
 
-/** La zona recien trazada: se simplifica, se ve que barrios toca y se busca en ellos. */
+/**
+ * La zona recien trazada: se simplifica, se ve que lugares toca y se busca (Zonaprop en toda la zona;
+ * MercadoLibre y Argenprop en los MAX_ZONE_AREAS lugares que mas cubre).
+ */
 export function setZone(path: LatLng[]) {
   draw.on = false;
   const zone = path.length >= 3 ? simplify([...path, path[0]], ZONE_TOL).slice(0, -1) : [];
@@ -88,16 +91,12 @@ export function setZone(path: LatLng[]) {
   }
   const areas = areasIn(zone);
   if (!areas.length) {
-    draw.error = "Esa zona no toca ningún barrio de Capital";
-    return;
-  }
-  if (areas.length > MAX_AREAS) {
-    draw.error = `La zona toca ${areas.length} barrios: dibujá una más chica (hasta ${MAX_AREAS})`;
+    draw.error = "Esa zona no toca ningún barrio ni localidad";
     return;
   }
   draw.error = null;
   query.zone = zone;
-  query.areas = areas;
+  query.areas = areas.slice(0, MAX_ZONE_AREAS);
   search();
 }
 

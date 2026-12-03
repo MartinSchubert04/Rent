@@ -42,6 +42,12 @@
 - Recomendados: a 0–100 score (price, price per m², size, place) with reasons; alerts can use it.
 - The server's Chrome starts on Windows too (absolute profile path).
 
+## Done (v0.4.1)
+
+- A drawn zone is never refused for touching too many places: its places are ordered by how much
+  of the zone they cover, MercadoLibre and Argenprop search the 12 that cover most (hand-picked
+  places stay at 8), Zonaprop the whole polygon. MercadoLibre only opens listings inside the zone.
+
 ## Ideas
 
 - Price per m² as a sort option.
