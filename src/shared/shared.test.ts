@@ -158,6 +158,9 @@ describe("query", () => {
     expect(fromParams(new URLSearchParams(toHash(g)))).toEqual(g);
     expect(searchParams(g).get("garage")).toBe("1");
     expect(normalize({ areas: ["palermo"] }).garage).toBe(false);
+    const z = q({ areas: ["palermo"], zone: [[-34.58, -58.43], [-34.59, -58.42], [-34.6, -58.44]] });
+    expect(searchParams(z).get("zone")).toBe("-34.58000,-58.43000;-34.59000,-58.42000;-34.60000,-58.44000");
+    expect(fromParams(new URLSearchParams(toHash(z)))).toEqual(z);
   });
 });
 

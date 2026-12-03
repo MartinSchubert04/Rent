@@ -31,6 +31,17 @@
   both say), same place (~40 m, or the same street and number within ~3 km) and same m² (rooms only
   when m² is missing, since sites count rooms differently).
 
+## Done (v0.4.0)
+
+- Zonaprop: a drawn zone is asked as a polygon (`coordenates`), not through MercadoLibre's
+  localities, and up to 10 pages (300) per place or zone instead of 3. A place's Zonaprop location
+  must be in its region (CABA, its partido or GBA): "Nueva Pompeya" no longer lands in Mar del Plata
+  nor "Santa Rita" in San Vicente.
+- The searched places or zone highlighted on the map (outside dimmed).
+- Vector base map with its own style: streets and barrios readable, no buildings.
+- Recomendados: a 0–100 score (price, price per m², size, place) with reasons; alerts can use it.
+- The server's Chrome starts on Windows too (absolute profile path).
+
 ## Ideas
 
 - Price per m² as a sort option.
@@ -41,6 +52,9 @@
 - **FlareSolverr or stealth plugins** to get past challenges: Rent reads like a person, and if a
   site asks for a check, it says so.
 - **puppeteer**: both protected sites blocked it (see `docs/sources.md`).
-- **CARTO basemaps**: they now need an API key. OpenStreetMap's standard tiles are used instead,
-  inverted in the dark themes.
+- **CARTO basemaps**: they now need an API key. Stadia's need one off localhost too.
+- **OpenStreetMap's standard tiles, inverted** (until v0.3): buildings read as relief and streets
+  were hard to tell apart. Replaced by OpenFreeMap's vector tiles with a style of our own.
+- **Polygon search on MercadoLibre and Argenprop**: not done yet; they still go place by place and
+  the zone filters after.
 - **Sale listings**: rent only, as asked.

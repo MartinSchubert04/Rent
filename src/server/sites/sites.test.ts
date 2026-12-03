@@ -7,7 +7,8 @@ import { parseDolarApi } from "../fx.ts";
 import { listUrl, parseCards, parseCoords, roomsPath, type RawCard } from "./argenprop.ts";
 import { jsonAt } from "./json.ts";
 import { parseItem, parseSearch, roomsSegment, searchUrl } from "./mercadolibre.ts";
-import { body, locationField, parsePostings, pickLocation } from "./zonaprop.ts";
+import { place } from "../../shared/places.ts";
+import { body, locationField, parsePostings, pickLocation, region } from "./zonaprop.ts";
 
 const fixture = (name: string) => readFileSync(join(import.meta.dirname, "fixtures", name), "utf8");
 
@@ -69,22 +70,37 @@ describe("Zonaprop", () => {
     expect(temp).toMatchObject({ temporary: true, lat: null, lng: null, rent: { amount: 75_000, currency: "ARS" } });
   });
 
-  it("elige la ubicacion por nombre y la pone en el campo que corresponde", () => {
+  it("elige la ubicacion por nombre, en su region, y la pone en el campo que corresponde", () => {
     const list = [
-      { id: "V1-D-1", name: "Palermo Soho" },
-      { id: "V1-C-4", name: "Palermo" },
+      { id: "V1-D-1", name: "Palermo Soho", labelSuggest: "Palermo Soho, Palermo, CABA" },
+      { id: "V1-C-4", name: "Palermo", labelSuggest: "Palermo, CABA" },
     ];
-    expect(pickLocation(list as never, "palermo")?.id).toBe("V1-C-4");
+    expect(pickLocation(list, "palermo", "CABA")?.id).toBe("V1-C-4");
     const twins = [
-      { id: "V1-D-1005059", name: "San Isidro", label: "barrio" },
-      { id: "V1-C-1005056", name: "San Isidro", label: "departamento" },
+      { id: "V1-D-1005059", name: "San Isidro", labelSuggest: "San Isidro, San Isidro, GBA Norte" },
+      { id: "V1-C-1005056", name: "San Isidro", labelSuggest: "San Isidro, GBA Norte" },
     ];
-    expect(pickLocation(twins, "San Isidro", "C")?.id).toBe("V1-C-1005056");
-    expect(pickLocation(twins, "San Isidro", "D")?.id).toBe("V1-D-1005059");
+    expect(pickLocation(twins, "San Isidro", "GBA", "C")?.id).toBe("V1-C-1005056");
+    expect(pickLocation(twins, "San Isidro", "San Isidro", "D")?.id).toBe("V1-D-1005059");
+    // La Nueva Pompeya de Mar del Plata no es la de Capital; Santa Rita es "Villa Santa Rita".
+    const pompeya = [{ id: "V1-D-1198785", name: "Nueva Pompeya", labelSuggest: "Nueva Pompeya, Mar del Plata, Buenos Aires Costa Atlántica" }];
+    expect(pickLocation(pompeya, "Nueva Pompeya", "CABA")).toBeNull();
+    const rita = [
+      { id: "V1-D-1013355", name: "Santa Rita", labelSuggest: "Santa Rita, San Vicente, GBA Sur" },
+      { id: "V1-C-1003664", name: "Villa Santa Rita", labelSuggest: "Villa Santa Rita, CABA" },
+    ];
+    expect(pickLocation(rita, "Santa Rita", "CABA")?.id).toBe("V1-C-1003664");
+    expect(region(place("villa-crespo")!)).toBe("CABA");
+    expect(region(place("general-san-martin/villa-maipu")!)).toBe("General San Martín");
     expect(locationField("V1-C-4")).toEqual({ city: "4", zone: null });
     expect(locationField("V1-D-1003693")).toEqual({ city: null, zone: "1003693" });
-    expect(body("V1-C-4", { min: 2, max: 2 }, 3)).toMatchObject({ pagina: 3, tipoDeOperacion: "2", city: "4", garages: null });
+    expect(body("V1-C-4", { min: 2, max: 2 }, 3)).toMatchObject({ pagina: 3, tipoDeOperacion: "2", city: "4", garages: null, coordenates: null });
     expect(body("V1-C-4", null, 1, true)).toMatchObject({ garages: "1" });
+    expect(body([[-34.55, -58.55], [-34.55, -58.51], [-34.59, -58.51]], null, 1)).toMatchObject({
+      city: null,
+      zone: null,
+      coordenates: "-34.55 -58.55,-34.55 -58.51,-34.59 -58.51,-34.55 -58.55",
+    });
   });
 });
 

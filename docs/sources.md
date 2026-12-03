@@ -11,7 +11,7 @@ trimmed response in `src/server/sites/fixtures/`.
 | Site | How | What it gives | What it lacks |
 |---|---|---|---|
 | MercadoLibre | Plain HTTP (no challenge) | Search page in map view: price, rooms, m², coordinates, photos. Each listing page: expensas and address (cached 14 days) | Expensas only from the listing page: the first 60 results per barrio get it |
-| Zonaprop | Headless Chrome (Cloudflare) | `POST /rplis-api/postings` from inside its page: price, expensas, coordinates, features, photos, sorted by price | Some listings without coordinates |
+| Zonaprop | Headless Chrome (Cloudflare) | `POST /rplis-api/postings` from inside its page: price, expensas, coordinates, features, photos, sorted by price; a drawn zone as a polygon | Some listings without coordinates |
 | Argenprop | Headless Chrome (AWS WAF) | The listing HTML (`orden-menorprecio`) fetched from inside its page and parsed with DOMParser; coordinates from each listing page (cached 14 days) | Only one exact room count per URL (a range asks for all and filters after) |
 
 ## MercadoLibre
@@ -36,9 +36,16 @@ trimmed response in `src/server/sites/fixtures/`.
   check in a few seconds in a plain headless Chrome.
 - Place → location id with its autocomplete (cached 60 days); `V1-C-*` (Capital barrio or GBA
   partido) goes in `city`, `V1-D-*` (zone like Palermo Soho, or GBA locality like Martínez) in
-  `zone`. Same-name results are told apart by that level.
-- `POST /rplis-api/postings` with the body from `body()`, `sort: "low_price"`, 30 per page, three
-  pages per barrio. Only with a cochera: `garages: "1"`.
+  `zone`. The autocomplete is national, so a result only counts if its `labelSuggest` names the
+  place's region ("CABA", the partido, or "GBA" for a partido): the same name, else one ending the
+  same ("Villa Santa Rita" for Santa Rita); then the level breaks ties. If nothing matches it tries
+  without "Villa" ("San Andrés"). Names Zonaprop calls differently are in `NAMES` (Pompeya;
+  Barrancas de Belgrano goes as Belgrano). No match: the place is reported as missing.
+- A drawn zone goes as `coordenates: "lat lng,lat lng,..."` (closed ring) with `city` and `zone`
+  null, the same request Zonaprop's own map makes when you draw. MercadoLibre's GBA localities are
+  not Zonaprop's, so this finds what Zonaprop has in the zone rather than what the names match.
+- `POST /rplis-api/postings` with the body from `body()`, `sort: "low_price"`, 30 per page, up to
+  10 pages (stops at `paging.totalPages`). Only with a cochera: `garages: "1"`.
 - `expenses.amount` 0 means not published. Temporary rentals are detected by their text.
 
 ## Argenprop
@@ -58,6 +65,17 @@ trimmed response in `src/server/sites/fixtures/`.
 A place Zonaprop's autocomplete doesn't know, or an Argenprop slug that answers 404, is not an
 error: the adapter throws `Unknown` and the search reports it in `SiteReport.missing` ("Argenprop no
 tiene Villa Yapeyú"), while the other places of that site still count.
+
+## Not listing sites
+
+- **Outlines** (`src/server/outlines.ts`): GBA partidos and localities from Nominatim
+  (`<name>, Partido de <partido>, Buenos Aires`, first `boundary` result with a polygon), one request
+  per second, cached 60 days. Some ML localities have no OSM boundary (San Martín Centro, Villa
+  Ballester): they just aren't outlined.
+- **Stations and avenues** (`scripts/transit.mjs` → `src/server/transit.data.json`): Overpass,
+  `railway=station|halt` and `highway=trunk|primary|secondary` with a name in the AMBA box. Overpass
+  often fails (502, a mirror with its database down); the script retries on three servers.
+- **Base map**: `https://tiles.openfreemap.org/planet` (OpenMapTiles schema) and its fonts.
 
 ## The headless Chrome
 

@@ -101,7 +101,10 @@ export function setZone(path: LatLng[]) {
   search();
 }
 
-/** Borra la zona: quedan sus barrios elegidos y vuelven los avisos de afuera (sin buscar de nuevo). */
+/**
+ * Borra la zona: quedan sus barrios elegidos y vuelven los avisos de afuera que ya habia (sin buscar
+ * de nuevo; como Zonaprop solo busco adentro de la zona, la busqueda queda para repetir).
+ */
 export function clearZone() {
   query.zone = null;
   draw.error = null;

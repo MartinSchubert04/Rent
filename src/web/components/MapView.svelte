@@ -1,4 +1,6 @@
-<!-- El mapa (Leaflet, calles de OpenStreetMap con los colores invertidos para el tema oscuro): un pin
+<!-- El mapa (Leaflet sobre un fondo vectorial de OpenFreeMap con estilo propio, lib/basemap.ts): lo
+     buscado resaltado (la zona dibujada o el contorno de los barrios elegidos, con lo de afuera
+     oscurecido); un pin
      por lugar con el total corto del mas barato ("850k", "1.2M") y el borde segun el tercio de
      precio; los avisos en el mismo punto (la misma direccion) comparten pin y muestran cuantos son
      ("750k ·3"), y tocarlo de nuevo pasa al siguiente. Los que se pisarian quedan como un punto
@@ -8,11 +10,15 @@
 <script lang="ts">
   import { Pencil, Trash2, X } from "@lucide/svelte";
   import L from "leaflet";
+  import "@maplibre/maplibre-gl-leaflet";
+  import "maplibre-gl/dist/maplibre-gl.css";
   import { untrack } from "svelte";
   import { tiers } from "../../shared/describe.ts";
   import { core, declutter, labelWidth, type LatLng } from "../../shared/geo.ts";
   import { short } from "../../shared/money.ts";
   import type { Priced } from "../../shared/types.ts";
+  import { basemap } from "../lib/basemap";
+  import { outlines } from "../lib/outlines";
   import { clearZone, draw, query, run, select, selection, setZone } from "../lib/state.svelte";
 
   let { list }: { list: Priced[] } = $props();
@@ -29,7 +35,9 @@
   const pinOf = new Map<string, string>();
   /** La busqueda que ya se encuadro (run.id). */
   let framed = -1;
-  let zoneLayer: L.Polygon | null = null;
+  /** Lo buscado: la zona dibujada o los contornos de los lugares elegidos. */
+  let searched: LatLng[][] = $state([]);
+  const highlight = L.layerGroup();
   let trace: L.Polyline | null = null;
   let path: LatLng[] = [];
 
@@ -75,23 +83,50 @@
     }
   });
 
-  // La zona dibujada, sombreada.
+  // Que se busco: la zona dibujada, o si no, los contornos de los barrios y localidades elegidos.
   $effect(() => {
     const zone = query.zone;
+    const ids = [...query.areas];
+    if (zone) {
+      searched = [zone];
+      return;
+    }
+    let live = true;
+    outlines(ids).then((r) => live && (searched = r));
+    return () => {
+      live = false;
+    };
+  });
+
+  // Resaltado: todo lo de afuera oscurecido (un rectangulo del mundo con lo buscado como agujeros) y
+  // el borde marcado. Si todavia no hay avisos, el mapa va hasta ahi.
+  $effect(() => {
+    const rings = searched;
     if (!map) return;
-    zoneLayer?.remove();
-    zoneLayer = zone
-      ? L.polygon(zone, { color: color("--accent"), weight: 2, fillColor: color("--accent"), fillOpacity: 0.06, interactive: false }).addTo(map)
-      : null;
+    highlight.clearLayers();
+    if (!rings.length) return;
+    const world: LatLng[] = [
+      [-85, -180],
+      [-85, 180],
+      [85, 180],
+      [85, -180],
+    ];
+    L.polygon([world, ...rings], { stroke: false, fillColor: color("--map-mask"), fillOpacity: 1, interactive: false }).addTo(highlight);
+    L.polygon(rings, { color: color("--accent"), weight: 2.5, opacity: 0.9, fill: false, interactive: false }).addTo(highlight);
+    if (!untrack(() => list.length)) map.fitBounds(L.latLngBounds(rings.flat()), { padding: [40, 40], maxZoom: 15 });
   });
 
   $effect(() => {
     const m = L.map(box, { zoomControl: false }).setView(CABA, 12);
     L.control.zoom({ position: "bottomright" }).addTo(m);
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    L.maplibreGL({
+      style: basemap(color),
+      attributionControl: false,
     }).addTo(m);
+    m.attributionControl.addAttribution(
+      '<a href="https://openfreemap.org">OpenFreeMap</a> &copy; <a href="https://www.openmaptiles.org/">OpenMapTiles</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    );
+    highlight.addTo(m);
     layer.addTo(m);
     m.on("zoomend moveend", tidy);
     map = m;
@@ -274,11 +309,6 @@
 
   .map :global(.leaflet-container) {
     font-family: var(--font);
-  }
-
-  /* Las calles de OpenStreetMap son claras: se invierten (y se apagan) para el tema oscuro. */
-  .map :global(.leaflet-tile-pane) {
-    filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9) saturate(0.6);
   }
 
   .map :global(.pin-anchor) {

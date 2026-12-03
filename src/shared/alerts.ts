@@ -1,6 +1,6 @@
 // Las alertas, sin red ni base de datos: cuando toca correr cada una (como un cron: cada N horas o a
 // ciertas horas de ciertos dias), como se cuenta su horario, que avisos se mandan (los nuevos o los
-// mas baratos) y el texto del mensaje de WhatsApp.
+// mas baratos o los recomendados) y el texto del mensaje de WhatsApp.
 import { breakdown, specs } from "./describe.ts";
 import { pesos } from "./money.ts";
 import { place } from "./places.ts";
@@ -77,7 +77,7 @@ export function defaultName(areas: string[]): string {
 /** Las claves de un aviso: su link y los de los otros sitios donde esta (el mismo depto no se repite). */
 export const keysOf = (p: Priced) => [p.url, ...p.also.map((a) => a.url)];
 
-/** Que avisos mandar: los `count` mas baratos, o solo los que no estan en `seen`. */
+/** Que avisos mandar: los `count` primeros (mas baratos o recomendados), o solo los que no estan en `seen`. */
 export function pick(list: Priced[], seen: Set<string>, onlyNew: boolean, count: number): Priced[] {
   const fresh = onlyNew ? list.filter((p) => !keysOf(p).some((k) => seen.has(k))) : list;
   return fresh.slice(0, count);
@@ -86,9 +86,10 @@ export function pick(list: Priced[], seen: Set<string>, onlyNew: boolean, count:
 /** El mensaje de WhatsApp: los avisos con su total, el desglose, los datos, la direccion y el link. */
 export function alertText(w: Watch, items: Priced[], total: number, usd: number, base: string): string {
   const head = `*Rent · ${w.name}*`;
+  const best = w.query.sort === "best";
   const what = w.onlyNew
-    ? `${items.length} ${items.length === 1 ? "aviso nuevo" : "avisos nuevos"} (de ${total}), del más barato:`
-    : `Los ${items.length} más baratos (de ${total}):`;
+    ? `${items.length} ${items.length === 1 ? "aviso nuevo" : "avisos nuevos"} (de ${total}), ${best ? "los recomendados primero" : "del más barato"}:`
+    : `Los ${items.length} ${best ? "recomendados" : "más baratos"} (de ${total}):`;
   const rows = items.map((p) => {
     const parts = breakdown(p, usd)
       .map((x) => `${x.label} ${x.value}`)

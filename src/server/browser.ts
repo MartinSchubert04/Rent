@@ -11,7 +11,7 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { mkdirSync, rmSync } from "node:fs";
 import { createServer, type AddressInfo } from "node:net";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import type { SiteId } from "../shared/types.ts";
 import { UA, serial, sleep } from "./net.ts";
 
@@ -130,7 +130,8 @@ function freePort(): Promise<number> {
  * Chrome cree que lo usa otra compu y no arranca; el perfil es solo de este proceso.
  */
 async function start(): Promise<string> {
-  const profile = join(process.env.RENT_DATA ?? "data", "chrome");
+  // Ruta absoluta: con una relativa, Chrome en Windows sale enseguida (codigo 21).
+  const profile = resolve(process.env.RENT_DATA ?? "data", "chrome");
   mkdirSync(profile, { recursive: true });
   for (const f of ["SingletonLock", "SingletonCookie", "SingletonSocket"]) rmSync(join(profile, f), { force: true });
   const port = await freePort();

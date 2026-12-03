@@ -26,6 +26,19 @@
   --cheap: #98c379;
   --mid: #d9bc6e;
   --pricey: #e06c75;
+  /* El mapa de fondo (lib/basemap.ts): calles claras sobre suelo casi negro, avenidas mas claras. */
+  --map-land: #111111;
+  --map-water: #0e1820;
+  --map-park: #142017;
+  --map-street: #343434;
+  --map-avenue: #575757;
+  --map-highway: #6e6e6e;
+  --map-rail: #474747;
+  --map-border: #5a5a5a;
+  --map-label: #9a9a9a;
+  --map-place: #c9c9c9;
+  /* Lo que queda fuera de la zona buscada se oscurece. */
+  --map-mask: rgba(0, 0, 0, 0.55);
   --radius: 6px;
   --radius-sm: 4px;
   --pop-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);

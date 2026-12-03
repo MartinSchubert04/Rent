@@ -1,14 +1,23 @@
 <!-- Un aviso en la lista: la foto, el total grande (lo mismo que dice su pin en el mapa), el desglose
-     que lo suma, los datos, la direccion y los sitios donde esta publicado. Tocarlo lo marca en el
+     que lo suma, los datos, la direccion y los sitios donde esta publicado. Con "Recomendados", su
+     puntaje (0 a 100) y por que. Tocarlo lo marca en el
      mapa; los sitios se abren en otra pestaña. -->
 <script lang="ts">
   import { ExternalLink, House, MapPinOff } from "@lucide/svelte";
+  import type { Pick } from "../../shared/score.ts";
   import { breakdown, specs } from "../../shared/describe.ts";
   import { pesos } from "../../shared/money.ts";
   import { SITE_NAME } from "../../shared/query.ts";
   import type { Priced } from "../../shared/types.ts";
 
-  let { p, usd, rank, selected, onpick }: { p: Priced; usd: number; rank: number; selected: boolean; onpick: () => void } = $props();
+  let {
+    p,
+    usd,
+    cheapest,
+    pick,
+    selected,
+    onpick,
+  }: { p: Priced; usd: number; cheapest: boolean; pick: Pick | null; selected: boolean; onpick: () => void } = $props();
 
   const parts = $derived(breakdown(p, usd));
   let broken = $state(false);
@@ -22,13 +31,19 @@
     {:else}
       <House size={26} />
     {/if}
-    {#if rank === 0}<span class="pill best">Más barato</span>{/if}
+    {#if cheapest}<span class="pill best">Más barato</span>{/if}
   </div>
 
   <div class="body">
     <div class="total num">
       {pesos(p.total)}<span class="dim"> /mes</span>
+      {#if pick}<span class="score" title="Puntaje de recomendación, de 0 a 100">{pick.score}</span>{/if}
     </div>
+    {#if pick?.why.length}
+      <ul class="why">
+        {#each pick.why.slice(0, 3) as w (w)}<li>{w}</li>{/each}
+      </ul>
+    {/if}
     <div class="parts num">
       {#each parts as part, i (part.label)}
         {#if i > 0}<span class="dim">{" + "}</span>{/if}
@@ -121,6 +136,30 @@
   .total .dim {
     font-size: 12px;
     font-weight: 400;
+  }
+
+  .score {
+    float: right;
+    min-width: 30px;
+    padding: 1px 7px;
+    border: 1px solid var(--cheap);
+    border-radius: 999px;
+    color: var(--cheap);
+    font-size: 12px;
+    text-align: center;
+  }
+
+  .why {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 11.5px;
+    color: var(--cheap);
+  }
+
+  .why li::before {
+    content: "+ ";
+    color: var(--text-3);
   }
 
   .parts {

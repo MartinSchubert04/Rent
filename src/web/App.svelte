@@ -1,22 +1,27 @@
-<!-- La pantalla: a la izquierda la busqueda y la lista (del total mas barato al mas caro), a la
-     derecha el mapa con un pin por aviso. En el telefono el mapa va arriba y la lista abajo.
+<!-- La pantalla: a la izquierda la busqueda y la lista (del total mas barato al mas caro, o los
+     recomendados primero: bueno, bonito, barato), a la derecha el mapa con un pin por aviso. En el telefono el mapa va arriba y la lista abajo.
      Tocar un aviso lo marca en el mapa; tocar un pin lleva la lista hasta ese aviso. -->
 <script lang="ts">
-  import { Bell, BellPlus } from "@lucide/svelte";
+  import { ArrowDownWideNarrow, Bell, BellPlus, Sparkles } from "@lucide/svelte";
   import { onMount } from "svelte";
   import { ago } from "../shared/describe.ts";
   import { applyFilters } from "../shared/filters.ts";
   import { pesos } from "../shared/money.ts";
   import { problem, SITE_NAME } from "../shared/query.ts";
+  import { recommend } from "../shared/score.ts";
   import AlertsPanel from "./components/AlertsPanel.svelte";
   import ListingRow from "./components/ListingRow.svelte";
   import MapView from "./components/MapView.svelte";
   import SearchForm from "./components/SearchForm.svelte";
   import type { SiteId } from "../shared/types.ts";
   import { alerts } from "./lib/alerts.svelte";
-  import { query, run, search, select, selection } from "./lib/state.svelte";
+  import { query, remember, run, search, select, selection } from "./lib/state.svelte";
 
-  const list = $derived(run.result ? applyFilters(run.result.listings, query) : []);
+  const filtered = $derived(run.result ? applyFilters(run.result.listings, query) : []);
+  /** Con "Recomendados", cada aviso con su puntaje y sus motivos, del mejor al peor. */
+  const picks = $derived(query.sort === "best" ? recommend(filtered) : null);
+  const list = $derived(picks ? picks.map((x) => x.p) : filtered);
+  const cheapest = $derived(filtered[0]?.id ?? null);
   const hidden = $derived(run.result ? run.result.listings.length - list.length : 0);
   const unmapped = $derived(list.filter((p) => p.lat == null).length);
   const errors = $derived(run.result?.sites.filter((s) => s.error) ?? []);
@@ -71,7 +76,7 @@
       <section class="summary">
         <div>
           <strong>{list.length} {list.length === 1 ? "departamento" : "departamentos"}</strong>
-          {#if list.length}<span class="muted"> · desde {pesos(list[0].total)}</span>{/if}
+          {#if filtered.length}<span class="muted"> · desde {pesos(filtered[0].total)}</span>{/if}
         </div>
         <div class="dim small">
           Total = alquiler + expensas + otros cargos. Dólar {r.usd.source.replace("dólar ", "")} a {pesos(r.usd.rate)} · {r.complete ? `buscado ${ago(r.at)}` : "siguen llegando avisos…"}
@@ -101,9 +106,26 @@
         {/if}
       </section>
 
+      {#if list.length > 1}
+        <div class="order chips" role="group" aria-label="Orden">
+          <button class="chip" class:on={query.sort === "price"} onclick={() => ((query.sort = "price"), remember())}>
+            <ArrowDownWideNarrow size={14} /> Más baratos
+          </button>
+          <button class="chip" class:on={query.sort === "best"} onclick={() => ((query.sort = "best"), remember())}>
+            <Sparkles size={14} /> Recomendados
+          </button>
+        </div>
+        {#if picks}
+          <p class="dim small">
+            Bueno, bonito, barato: pesa el total, lo que rinde cada peso por m², el tamaño y el lugar (subte o tren cerca, una avenida a
+            pocas cuadras, Capital, la zona), contra el resto de esta búsqueda.
+          </p>
+        {/if}
+      {/if}
+
       <section class="list">
         {#each list as p, i (p.id)}
-          <ListingRow {p} usd={r.usd.rate} rank={i} selected={selection.id === p.id} onpick={() => select(p.id, "list")} />
+          <ListingRow {p} usd={r.usd.rate} cheapest={p.id === cheapest} pick={picks?.[i] ?? null} selected={selection.id === p.id} onpick={() => select(p.id, "list")} />
         {:else}
           <p class="empty">Ningún aviso cumple los filtros. Probá subir el total máximo o sacar algún filtro.</p>
         {/each}

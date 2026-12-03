@@ -5,6 +5,7 @@
 //   GET /api/search?areas=&rooms=&sites=  Server-Sent Events: "progress" por sitio y barrio,
 //                                         "partial" (SearchResult hasta ahora) cada vez que un
 //                                         sitio termina un barrio, al final "result" o "fail"
+//   GET /api/outlines?areas=              el contorno de cada lugar ({id: [[lat, lng], ...][] | null})
 //   GET /api/watches                      las alertas y si WhatsApp esta listo para mandar
 //   POST /api/watches, PUT/DELETE /api/watches/:id, POST /api/watches/:id/run (probar ahora)
 import { readFileSync } from "node:fs";
@@ -12,11 +13,12 @@ import { readFile, stat } from "node:fs/promises";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { extname, join, normalize as normPath } from "node:path";
 import { shutdown } from "./browser.ts";
+import { outline } from "./outlines.ts";
 import { search } from "./search.ts";
 import { getWatch, list, remove, runWatch, save, startWatches } from "./watches.ts";
 import { status } from "./whatsapp.ts";
 import type { Watch } from "../shared/types.ts";
-import { fromParams, problem } from "../shared/query.ts";
+import { MAX_AREAS, fromParams, problem } from "../shared/query.ts";
 
 const VERSION = (JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")) as { version: string }).version;
 const DIST = new URL("../../dist/", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
@@ -82,6 +84,11 @@ const server = createServer(async (req, res) => {
         res.end();
       }
       return;
+    }
+    if (url.pathname === "/api/outlines") {
+      const ids = (url.searchParams.get("areas") ?? "").split(",").filter(Boolean).slice(0, MAX_AREAS);
+      const found = await Promise.all(ids.map(async (id) => [id, await outline(id)] as const));
+      return json(res, 200, Object.fromEntries(found));
     }
     if (url.pathname === "/api/watches") {
       if (req.method === "GET") return json(res, 200, { watches: list(), whatsapp: await status() });

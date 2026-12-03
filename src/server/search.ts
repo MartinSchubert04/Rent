@@ -1,25 +1,46 @@
 // La busqueda: para cada sitio elegido (en paralelo) recorre los barrios de a uno, junta los avisos
 // mas baratos, descarta precios imposibles, los pasa a pesos con el dolar del dia, junta el mismo
 // departamento publicado en varios sitios y ordena por total. Cada vez que un sitio termina un
-// barrio manda el resultado parcial (la interfaz lo muestra sin esperar al resto) y el avance. El
-// resultado completo se guarda 20 minutos: repetir la misma busqueda no vuelve a los sitios.
+// barrio manda el resultado parcial (la interfaz lo muestra sin esperar al resto) y el avance. Con
+// una zona dibujada, el sitio que sabe buscar por poligono (Zonaprop) la pide entera en vez de ir
+// por los barrios que toca. El resultado completo se guarda 20 minutos: repetir la misma busqueda
+// no vuelve a los sitios.
 import { MINUTE, get, set } from "./cache.ts";
 import { Blocked } from "./browser.ts";
 import { usd } from "./fx.ts";
 import { Unknown } from "./net.ts";
 import { argenprop } from "./sites/argenprop.ts";
 import { mercadolibre } from "./sites/mercadolibre.ts";
-import { zonaprop } from "./sites/zonaprop.ts";
+import { zonaprop, zonapropZone } from "./sites/zonaprop.ts";
+import { nearby } from "./nearby.ts";
 import { dedupe, plausible, roomRange } from "../shared/filters.ts";
 import { priced } from "../shared/money.ts";
 import { place } from "../shared/places.ts";
 import { SITE_NAME, searchParams } from "../shared/query.ts";
+import type { LatLng } from "../shared/geo.ts";
 import type { Listing, Query, SearchResult, SiteId, SiteReport } from "../shared/types.ts";
 import type { Usd } from "./fx.ts";
 
-type Adapter = (area: string, rooms: { min: number; max: number | null } | null, garage: boolean) => Promise<Listing[]>;
+type Rooms = { min: number; max: number | null } | null;
 
-export const ADAPTERS: Record<SiteId, Adapter> = { mercadolibre, zonaprop, argenprop };
+interface Adapter {
+  area: (area: string, rooms: Rooms, garage: boolean) => Promise<Listing[]>;
+  /** Buscar adentro de una zona dibujada, si el sitio sabe. */
+  zone?: (zone: LatLng[], rooms: Rooms, garage: boolean) => Promise<Listing[]>;
+}
+
+export const ADAPTERS: Record<SiteId, Adapter> = {
+  mercadolibre: { area: mercadolibre },
+  zonaprop: { area: zonaprop, zone: zonapropZone },
+  argenprop: { area: argenprop },
+};
+
+/** Lo que recorre un sitio: los barrios uno por uno, o la zona dibujada entera si sabe buscarla. */
+function steps(site: SiteId, q: Query): { name: string; get: (rooms: Rooms) => Promise<Listing[]> }[] {
+  const { area, zone } = ADAPTERS[site];
+  if (q.zone && zone) return [{ name: "la zona dibujada", get: (rooms) => zone(q.zone!, rooms, q.garage) }];
+  return q.areas.map((a) => ({ name: place(a)?.name ?? a, get: (rooms) => area(a, rooms, q.garage) }));
+}
 
 export interface Progress {
   site: SiteId;
@@ -53,10 +74,11 @@ async function runSite(run: Run, q: Query, onProgress: (p: Progress) => void, on
   const errors: string[] = [];
   const missing: string[] = [];
   const rooms = roomRange(q.rooms);
-  for (const [i, area] of q.areas.entries()) {
-    onProgress({ site, area: place(area)?.name ?? area, done: i, total: q.areas.length });
+  const todo = steps(site, q);
+  for (const [i, step] of todo.entries()) {
+    onProgress({ site, area: step.name, done: i, total: todo.length });
     try {
-      run.listings.push(...(await ADAPTERS[site](area, rooms, q.garage)));
+      run.listings.push(...(await step.get(rooms)));
     } catch (e) {
       if (e instanceof Unknown) missing.push(e.message);
       else errors.push(explain(site, e));
@@ -65,17 +87,22 @@ async function runSite(run: Run, q: Query, onProgress: (p: Progress) => void, on
       const error = errors.length ? [...new Set(errors)].join(" · ") : null;
       run.report = { ...run.report, count: run.listings.length, error, missing: [...missing], ms: Date.now() - t0 };
     }
-    if (i < q.areas.length - 1) onPart();
+    if (i < todo.length - 1) onPart();
   }
   run.report = { ...run.report, done: true };
-  onProgress({ site, area: "", done: q.areas.length, total: q.areas.length });
+  onProgress({ site, area: "", done: todo.length, total: todo.length });
   onPart();
 }
 
-/** El resultado con lo que hay hasta ahora: en pesos, sin duplicados, del mas barato al mas caro. */
+/**
+ * El resultado con lo que hay hasta ahora: en pesos, sin duplicados, con lo que tiene cerca cada uno
+ * (para los recomendados), del mas barato al mas caro.
+ */
 function assemble(q: Query, runs: Run[], dollar: Usd): SearchResult {
   const all = runs.flatMap((r) => r.listings).filter(plausible);
-  const listings = dedupe(all.map((l) => priced(l, dollar.rate))).sort((a, b) => a.total - b.total);
+  const listings = dedupe(all.map((l) => priced(l, dollar.rate)))
+    .map((p) => (p.lat != null && p.lng != null ? { ...p, near: nearby(p.lat, p.lng) } : p))
+    .sort((a, b) => a.total - b.total);
   const complete = runs.every((r) => r.report.done);
   return { query: q, listings, sites: runs.map((r) => r.report), usd: dollar, at: Date.now(), complete };
 }

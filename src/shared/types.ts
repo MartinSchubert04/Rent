@@ -42,6 +42,17 @@ export interface Listing {
   temporary: boolean;
 }
 
+export type StationKind = "subte" | "premetro" | "tren";
+
+/** Que tiene cerca un aviso (lo calcula el servidor con sus coordenadas: nearby.ts). */
+export interface Near {
+  /** La estacion de subte, premetro o tren mas cercana, a menos de 2 km. */
+  station: { name: string; kind: StationKind; m: number } | null;
+  /** Metros hasta la avenida mas cercana; null: a mas de 1 km. */
+  avenue: number | null;
+  capital: boolean;
+}
+
 /** Un aviso con su total en pesos, listo para mostrar. */
 export interface Priced extends Listing {
   total: number;
@@ -52,6 +63,8 @@ export interface Priced extends Listing {
   also: { site: SiteId; url: string }[];
   /** Cuantas publicaciones son este mismo departamento (falta en lo guardado antes de v0.3.1: 1). */
   posts?: number;
+  /** Lo que tiene cerca; falta sin coordenadas (y en lo guardado antes de v0.4.0). */
+  near?: Near;
 }
 
 export interface Query {
@@ -73,6 +86,8 @@ export interface Query {
   /** Solo con cochera (se le pide a cada sitio: no todos dicen en el listado si tiene). */
   garage: boolean;
   sites: SiteId[];
+  /** Orden de la lista (y lo que mandan las alertas): el total mas bajo, o los recomendados (score.ts). */
+  sort: "price" | "best";
 }
 
 export interface SiteReport {

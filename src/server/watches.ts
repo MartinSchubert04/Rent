@@ -8,6 +8,7 @@ import { sendToMe } from "./whatsapp.ts";
 import { alertText, keysOf, nextRun, normalizeWatch, pick } from "../shared/alerts.ts";
 import { applyFilters } from "../shared/filters.ts";
 import { problem } from "../shared/query.ts";
+import { inOrder } from "../shared/score.ts";
 import type { Watch } from "../shared/types.ts";
 
 /** La direccion de Rent para el link "Ver todo" del mensaje. */
@@ -62,13 +63,15 @@ export async function runWatch(id: string): Promise<Watch | null> {
   let result: string;
   try {
     const r = await search(w.query);
-    const list = applyFilters(r.listings, w.query);
+    const list = inOrder(applyFilters(r.listings, w.query), w.query.sort);
     const seen = seenOf(id);
     const items = pick(list, seen, w.onlyNew, w.count);
     const failed = r.sites.filter((s) => s.error).length;
     if (items.length) {
       await sendToMe(alertText(w, items, list.length, r.usd.rate, BASE));
-      result = w.onlyNew ? `Mandé ${items.length} ${items.length === 1 ? "aviso nuevo" : "avisos nuevos"}` : `Mandé los ${items.length} más baratos`;
+      result = w.onlyNew
+        ? `Mandé ${items.length} ${items.length === 1 ? "aviso nuevo" : "avisos nuevos"}`
+        : `Mandé los ${items.length} ${w.query.sort === "best" ? "recomendados" : "más baratos"}`;
     } else {
       result = list.length ? "Sin avisos nuevos" : "No hay avisos con esos filtros";
     }

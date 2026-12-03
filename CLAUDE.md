@@ -31,6 +31,7 @@ npm test         # vitest (src/**/*.test.ts), no network
 npm run build    # interface in dist/
 npm run places   # regenerate src/shared/places.data.json (GBA, from MercadoLibre's locations API)
 npm run barrios  # regenerate src/shared/barrios.data.json (Capital barrio outlines, open data)
+npm run transit  # regenerate src/server/transit.data.json (stations and avenues, OpenStreetMap)
 ```
 
 Before calling a change done: `npm run check` with no errors or warnings, `npm test` and
@@ -53,15 +54,16 @@ src/shared/          logic used by server and interface (tested): types, places 
                      each site's slug, which places a drawn zone touches), query (defaults, URL,
                      normalize), money (total, formats, short), filters (merge, filters, zone),
                      describe (breakdown, specs, thirds), geo (pin declutter, framing, polygons),
-                     alerts (schedule, next run, what to send, the message)
+                     alerts (schedule, next run, what to send, the message), score (recomendados)
 src/server/          main.ts (HTTP + SSE + alerts API + static), search.ts (orchestrator, partial
                      results), browser.ts (headless Chrome over DevTools), cache.ts (SQLite),
-                     watches.ts (alerts + scheduler), whatsapp.ts (WAHA), fx.ts (dólar MEP), net.ts
+                     watches.ts (alerts + scheduler), whatsapp.ts (WAHA), fx.ts (dólar MEP), net.ts,
+                     outlines.ts (place outlines), nearby.ts (stations, avenues, Capital)
 src/server/sites/    one adapter per site + fixtures/ (real trimmed responses) + sites.test.ts
 src/web/             App.svelte, components/ (AreaPicker, SearchForm, MoneyField, ListingRow,
                      MapView with zone drawing, AlertsPanel, AlertForm), lib/ (state: query, run,
-                     selection, drawing; alerts), styles/
-scripts/             places.mjs and barrios.mjs (generate the place data)
+                     selection, drawing; alerts; basemap style; outlines), styles/
+scripts/             places.mjs, barrios.mjs and transit.mjs (generate the place and transit data)
 deploy/              Dockerfile, docker-compose.yml, deploy.sh (pull, build, health, tailscale serve)
 ```
 

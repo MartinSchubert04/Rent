@@ -26,6 +26,7 @@ export const defaultQuery = (): Query => ({
   unknownExpenses: true,
   garage: false,
   sites: [...SITE_IDS],
+  sort: "price",
 });
 
 const nums = (v: unknown) => (Array.isArray(v) ? v.map(Number).filter((n) => Number.isInteger(n) && n >= 1 && n <= 4) : []);
@@ -52,6 +53,7 @@ export function normalize(raw: Partial<Query> | null | undefined): Query {
     unknownExpenses: typeof r.unknownExpenses === "boolean" ? r.unknownExpenses : d.unknownExpenses,
     garage: typeof r.garage === "boolean" ? r.garage : d.garage,
     sites: sites.length ? sites : d.sites,
+    sort: r.sort === "best" ? "best" : "price",
   };
 }
 
@@ -62,24 +64,28 @@ export function problem(q: Query): string | null {
   return null;
 }
 
-/** Lo que va al servidor: solo lo que cambia que hay que pedirle a los sitios. */
+/**
+ * Lo que va al servidor: solo lo que cambia que hay que pedirle a los sitios. La zona dibujada va
+ * tambien: Zonaprop busca adentro de ella como poligono.
+ */
 export function searchParams(q: Query): URLSearchParams {
   const p = new URLSearchParams();
   p.set("areas", q.areas.join(","));
   if (q.rooms.length) p.set("rooms", q.rooms.join(","));
   if (q.garage) p.set("garage", "1");
   p.set("sites", q.sites.join(","));
+  if (q.zone) p.set("zone", q.zone.map(([a, b]) => `${a.toFixed(5)},${b.toFixed(5)}`).join(";"));
   return p;
 }
 
 /** La busqueda entera en la URL de la pagina (#...), para volver o compartirla. */
 export function toHash(q: Query): string {
   const p = searchParams(q);
-  if (q.zone) p.set("zone", q.zone.map(([a, b]) => `${a.toFixed(5)},${b.toFixed(5)}`).join(";"));
   if (q.maxTotal) p.set("max", String(q.maxTotal));
   if (q.minM2) p.set("m2", String(q.minM2));
   if (q.temporary) p.set("temp", "1");
   if (!q.unknownExpenses) p.set("exp", "1");
+  if (q.sort === "best") p.set("sort", "best");
   return p.toString();
 }
 
@@ -95,5 +101,6 @@ export function fromParams(p: URLSearchParams): Query {
     temporary: p.get("temp") === "1",
     unknownExpenses: p.get("exp") !== "1",
     garage: p.get("garage") === "1",
+    sort: p.get("sort") === "best" ? "best" : "price",
   });
 }

@@ -139,6 +139,30 @@ export function areasIn(zone: LatLng[]): string[] {
   return [...caba, ...gba];
 }
 
+/**
+ * El contorno de un lugar de Capital: el de su barrio (Palermo Soho usa el de Palermo, que es el que
+ * tienen los datos de la Ciudad). null para el GBA (lo busca el servidor: outlines.ts).
+ */
+export function barrioRing(id: string): LatLng[] | null {
+  const p = place(id);
+  if (!p || p.kind !== "barrio") return null;
+  const rings = BARRIOS as unknown as Record<string, LatLng[]>;
+  const parent = p.parent ? CABA.find((b) => b.name === p.parent && !b.parent) : null;
+  return rings[id] ?? (parent ? (rings[parent.id] ?? null) : null);
+}
+
+const RINGS = Object.values(BARRIOS as unknown as Record<string, LatLng[]>);
+const box = (r: LatLng[]) => [Math.min(...r.map((p) => p[0])), Math.max(...r.map((p) => p[0])), Math.min(...r.map((p) => p[1])), Math.max(...r.map((p) => p[1]))];
+const BOXES = RINGS.map(box);
+
+/** Si un punto cae en Capital (adentro de algun barrio). */
+export function inCapital(pt: LatLng): boolean {
+  return RINGS.some((r, i) => {
+    const [s, n, w, e] = BOXES[i];
+    return pt[0] >= s && pt[0] <= n && pt[1] >= w && pt[1] <= e && inside(pt, r);
+  });
+}
+
 const RANK: Record<Place["kind"], number> = { barrio: 0, partido: 1, localidad: 2 };
 
 /**
